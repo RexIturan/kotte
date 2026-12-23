@@ -12,8 +12,8 @@ namespace kotte
     void from_json(const nlohmann::json& json, KeyBindings& bindings){
         json.at("place_bomb").get_to(bindings.place_bomb);
         json.at("move_up").get_to(bindings.move_up);
-        json.at("move_down").get_to(bindings.move_down);
         json.at("move_left").get_to(bindings.move_left);
+        json.at("move_down").get_to(bindings.move_down);
         json.at("move_right").get_to(bindings.move_right);
         json.at("quit").get_to(bindings.quit);
     }
@@ -22,8 +22,8 @@ namespace kotte
         json = nlohmann::json{
             {"place_bomb", bindings.place_bomb},
             { "move_up", bindings.move_up },
-            { "move_down", bindings.move_down },
             { "move_left", bindings.move_left },
+            { "move_down", bindings.move_down },
             { "move_right", bindings.move_right },
             { "quit", bindings.quit },
         };
@@ -52,8 +52,8 @@ namespace kotte
             .seed = 323453473861,
             .input = KeyBindings{
                 .move_up = "W",
-                .move_down = "S",
                 .move_left = "A",
+                .move_down = "S",
                 .move_right = "D",
                 .place_bomb = "SPACE",
                 .quit = "Q"

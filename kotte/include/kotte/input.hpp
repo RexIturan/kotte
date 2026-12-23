@@ -16,7 +16,9 @@ namespace kotte
 
     enum class Action {
         quit,
-        place_bomb
+        place_bomb,
+        restart,
+        debug
     };
 
     enum class Direction {

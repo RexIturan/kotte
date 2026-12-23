@@ -28,17 +28,14 @@ namespace kotte
             static_cast<float>(map_.height() * tile_size_)}, spatial_cell_size_}
         , config_{config}{
         
-        // TODO: once move_up, move_down, move_left, move_right and quit are
-        // read from config.input the same way Input's constructor already
-        // reads place_bomb, these two bind() calls can move into Input's
-        // constructor too and disappear from here.
-        
         input_.bind(Action::quit, { KEY_ESCAPE, key_from_name(config.input.quit) });
-        input_.bind(Direction::move,
-            { KEY_UP, key_from_name(config.input.move_up) },
-            { KEY_DOWN, key_from_name(config.input.move_down) },
-            { KEY_LEFT, key_from_name(config.input.move_left) },
-            { KEY_RIGHT, key_from_name(config.input.move_right) });
+        input_.bind(
+            Direction::move,
+            { key_from_name(config.input.move_up) },
+            { key_from_name(config.input.move_down) },
+            { key_from_name(config.input.move_left) },
+            { key_from_name(config.input.move_right) }
+        );
         
         init_game();
     }
@@ -154,38 +151,22 @@ namespace kotte
     }
 
     void Application::collect_frame_actions() noexcept{
-        if(IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_Q)){
+        if(input_.pressed(Action::quit)){
             request_exit();
         }
         
+        //todo add this into the input map
         if(IsKeyPressed(KEY_F1)){
             show_debug_ = !show_debug_;
         }
         
+        //todo add this into the input map
         if (IsKeyPressed(KEY_R)){
             reset_game();
         }
         
-        frame_actions_.place_bomb = IsKeyPressed(KEY_SPACE);
-
-        Vector2& movement_direction = frame_actions_.player_movement_direction;
-        if(IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)){
-            movement_direction.x -= 1.0f;
-        }
-        if(IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)){
-            movement_direction.x += 1.0f;
-        }
-        if(IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)){
-            movement_direction.y -= 1.0f;
-        }
-        if(IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)){
-            movement_direction.y += 1.0f;
-        }
-
-        // Normalize intent before simulation so bindings cannot change movement speed.
-        if(movement_direction.x != 0.0f || movement_direction.y != 0.0f){
-            movement_direction = Vector2Normalize(movement_direction);
-        }
+        frame_actions_.place_bomb = input_.pressed(Action::place_bomb);
+        frame_actions_.player_movement_direction = input_.get(Direction::move);
     }
 
     void Application::update_gameplay(float delta_time){

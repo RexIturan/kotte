@@ -8,8 +8,8 @@ namespace kotte
 {
     struct KeyBindings {
         std::string move_up;
-        std::string move_down;
         std::string move_left;
+        std::string move_down;
         std::string move_right;
         std::string place_bomb;
         std::string quit;

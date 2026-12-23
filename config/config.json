@@ -1,9 +1,9 @@
 {
     "input": {
-        "move_down": "S",
-        "move_left": "A",
-        "move_right": "D",
         "move_up": "W",
+        "move_left": "A",
+        "move_down": "S",
+        "move_right": "D",
         "place_bomb": "SPACE",
         "quit": "Q"
     },
