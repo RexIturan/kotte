@@ -15,6 +15,8 @@
 #include <string_view>
 #include <vector>
 
+#include "input.hpp"
+
 namespace kotte
 {
     enum class Game_Sate {
@@ -44,9 +46,7 @@ namespace kotte
             int window_width,
             int window_height,
             std::string_view title,
-            int tile_map_width,
-            int tile_map_height,
-            std::uint64_t seed,
+            const Config& config,
             int target_fps = 0);
 
         Application(const Application&) = delete;
@@ -200,6 +200,7 @@ namespace kotte
         // end new state
         
         Window window_; // Constructed first, destroyed last.
+        Input input_;
         Camera camera_;
         Random random_;
         TileMap map_;
@@ -219,7 +220,7 @@ namespace kotte
         std::vector<DamageEntityRequest> damage_entity_requests_;
         std::vector<BlastEffect> blast_effects_;
         CollisionDiagnostics collision_diagnostics_;
-        std::uint64_t seed_;
+        Config config_;
         int room_width_;
         int room_height_;
         EntityHandle player_handle_;

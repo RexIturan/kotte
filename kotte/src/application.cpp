@@ -14,25 +14,37 @@ namespace kotte
         int width,
         int height,
         std::string_view title,
-        int tile_map_width,
-        int tile_map_height,
-        std::uint64_t seed,
+        const Config& config,
         int target_fps)
         : window_{width, height, title, target_fps}
+        , input_{config}
         , camera_{window_.size()}
-        , random_{seed}
-        , room_width_{tile_map_width}
-        , room_height_{tile_map_height}
-        , map_{make_room(tile_map_width, tile_map_height, random_)}
+        , random_{seed(config)}
+        , room_width_{tile_map_width(config)}
+        , room_height_{tile_map_height(config)}
+        , map_{make_room(tile_map_width(config), tile_map_height(config), random_)}
         , spatial_grid_{{
             static_cast<float>(map_.width() * tile_size_),
             static_cast<float>(map_.height() * tile_size_)}, spatial_cell_size_}
-        , seed_{seed}{
+        , config_{config}{
+        
+        // TODO: once move_up, move_down, move_left, move_right and quit are
+        // read from config.input the same way Input's constructor already
+        // reads place_bomb, these two bind() calls can move into Input's
+        // constructor too and disappear from here.
+        
+        input_.bind(Action::quit, { KEY_ESCAPE, key_from_name(config.input.quit) });
+        input_.bind(Direction::move,
+            { KEY_UP, key_from_name(config.input.move_up) },
+            { KEY_DOWN, key_from_name(config.input.move_down) },
+            { KEY_LEFT, key_from_name(config.input.move_left) },
+            { KEY_RIGHT, key_from_name(config.input.move_right) });
+        
         init_game();
     }
 
     void Application::init_game() {
-        random_ = Random{seed_};
+        random_ = Random{seed(config_)};
         map_ = TileMap{make_room(room_width_, room_height_, random_)};
         spatial_grid_ = SpatialGrid{
             {static_cast<float>(map_.width() * tile_size_), static_cast<float>(map_.height() * tile_size_)},
@@ -712,7 +724,7 @@ namespace kotte
         DrawText(diagnostics.c_str(), 10, 106, 20, RAYWHITE);
 
         // bottom left
-        diagnostics = std::format("seed: {}", seed_);
+        diagnostics = std::format("seed: {}", config_.seed);
         DrawText(diagnostics.c_str(), 10, window_.height() - 78, 20, RAYWHITE);
 
         diagnostics = std::format(
