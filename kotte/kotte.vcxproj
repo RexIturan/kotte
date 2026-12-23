@@ -50,6 +50,7 @@
     <LibraryPath>..\vendor\raylib\lib;$(LibraryPath)</LibraryPath>
     <RunCodeAnalysis>true</RunCodeAnalysis>
     <EnableClangTidyCodeAnalysis>false</EnableClangTidyCodeAnalysis>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>..\build\$(Configuration)\</OutDir>
@@ -58,6 +59,7 @@
     <LibraryPath>..\vendor\raylib\lib;$(LibraryPath)</LibraryPath>
     <RunCodeAnalysis>true</RunCodeAnalysis>
     <EnableClangTidyCodeAnalysis>false</EnableClangTidyCodeAnalysis>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -66,7 +68,7 @@
       <PreprocessorDefinitions>_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpplatest</LanguageStandard>
-      <AdditionalIncludeDirectories>.\include;..\vendor\raylib\include;..\vendor\cpp_prngs\include;..\vendor\nlohmann\include;../vendor/json-schema-validator-2.4.1/src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\include;..\vendor\raylib\include;..\vendor\cpp_prngs\include;..\vendor\nlohmann_json\include;..\vendor\json_schema_validator\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <TreatWarningAsError>true</TreatWarningAsError>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
@@ -89,7 +91,7 @@
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpplatest</LanguageStandard>
-      <AdditionalIncludeDirectories>.\include;..\vendor\raylib\include;..\vendor\cpp_prngs\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\include;..\vendor\raylib\include;..\vendor\cpp_prngs\include;..\vendor\nlohmann_json\include;..\vendor\json_schema_validator\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <TreatWarningAsError>true</TreatWarningAsError>
     </ClCompile>
@@ -105,13 +107,50 @@
   <ItemGroup>
     <ClCompile Include="src\application.cpp" />
     <ClCompile Include="src\camera.cpp" />
-    <ClCompile Include="src\config.cpp" />
     <ClCompile Include="src\entity_store.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\renderer.cpp" />
     <ClCompile Include="src\spatial_grid.cpp" />
     <ClCompile Include="src\tile_map.cpp" />
     <ClCompile Include="src\window.cpp" />
+    <ClCompile Include="src\input.cpp" />
+    <ClCompile Include="src\config.cpp" />
+<!--    <ClCompile Include="src\level.cpp" />-->
+<!--    <ClCompile Include="src\ldtk.cpp" />-->
+<!--    <ClCompile Include="src\asset_registry.cpp" />-->
+<!--    <ClCompile Include="src\asset_manager.cpp" />-->
+<!--    <ClCompile Include="src\character_sprite.cpp" />-->
+  </ItemGroup>
+  <!--
+    vendor/json_schema_validator isn't header-only, so its sources are
+    compiled directly into kotte here. Warnings-as-error is turned off for
+    these files since we don't control this vendored code.
+  -->
+  <ItemGroup>
+    <ClCompile Include="..\vendor\json_schema_validator\src\json-patch.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\vendor\json_schema_validator\src\json-schema-draft7.json.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\vendor\json_schema_validator\src\json-uri.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\vendor\json_schema_validator\src\json-validator.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\vendor\json_schema_validator\src\smtp-address-validator.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\vendor\json_schema_validator\src\string-format-check.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\kotte\application.hpp" />
@@ -125,6 +164,17 @@
     <ClInclude Include="include\kotte\spatial_grid.hpp" />
     <ClInclude Include="include\kotte\tile_map.hpp" />
     <ClInclude Include="include\kotte\window.hpp" />
+    <ClInclude Include="include\kotte\input.hpp" />
+<!--    <ClInclude Include="include\kotte\level.hpp" />-->
+<!--    <ClInclude Include="include\kotte\ldtk.hpp" />-->
+<!--    <ClInclude Include="include\kotte\asset_registry.hpp" />-->
+<!--    <ClInclude Include="include\kotte\asset_manager.hpp" />-->
+<!--    <ClInclude Include="include\kotte\character_sprite.hpp" />-->
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\vendor\json_schema_validator\src\json-patch.hpp" />
+    <ClInclude Include="..\vendor\json_schema_validator\src\smtp-address-validator.hpp" />
+    <ClInclude Include="..\vendor\json_schema_validator\src\nlohmann\json-schema.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
