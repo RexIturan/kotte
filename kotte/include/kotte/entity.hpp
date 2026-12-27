@@ -57,5 +57,12 @@ namespace kotte
         std::optional<HealthState> health_state;
         std::optional<StatsState> stats_state;
         std::optional<InvulnerabilityState> invulnerability_state;
+        
+        //todo move into animation state?
+        
+        // Seconds since this entity's mover last stood still; drives the
+        // walk-cycle frame of characters (player and enemies). Unused by
+        // other kinds.
+        float animation_time = 0.0f;
     };
 }

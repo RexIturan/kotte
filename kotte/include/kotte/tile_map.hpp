@@ -7,6 +7,8 @@
 #include <raylib.h>
 #include <vector>
 
+#include "level.hpp"
+
 namespace kotte
 {
     enum class TileType : std::uint8_t {
@@ -48,5 +50,5 @@ namespace kotte
         std::vector<Tile> tiles_;
     };
 
-    [[nodiscard]] TileMap make_room(int width, int height, Random& random);
+    [[nodiscard]] TileMap make_room(const Level& level);
 }

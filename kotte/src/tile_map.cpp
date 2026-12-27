@@ -4,6 +4,8 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "kotte/level.hpp"
+
 namespace kotte
 {
     TileMap::TileMap(int width, int height)
@@ -69,18 +71,15 @@ namespace kotte
             + static_cast<std::size_t>(x);
     }
 
-    TileMap make_room(int width, int height, Random& random){
-        TileMap room{width, height};
+    TileMap make_room(const Level& level){
+        TileMap room{level.width, level.height};
 
-        for(int y = 0; y < room.height(); ++y){
-            for(int x = 0; x < room.width(); ++x){
-                Tile& tile = room.at(x, y);
-                const bool boundary = x == 0 || y == 0
-                    || x == room.width() - 1 || y == room.height() - 1;
-
-                tile.type = boundary ? TileType::wall : TileType::floor;
-                tile.variation = random.next<3, std::uint8_t>(); //0-2, returned as an uint8_t
-            }
+        for (const TilePosition& wall : level.walls) {
+            int x = wall.column;
+            int y = wall.row;
+            
+            Tile& tile = room.at(x, y);
+            tile.type = TileType::wall;
         }
 
         return room;

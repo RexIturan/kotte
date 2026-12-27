@@ -106,8 +106,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\application.cpp" />
+    <ClCompile Include="src\asset_manager.cpp" />
+    <ClCompile Include="src\asset_registry.cpp" />
     <ClCompile Include="src\camera.cpp" />
+    <ClCompile Include="src\character_sprite.cpp" />
     <ClCompile Include="src\entity_store.cpp" />
+    <ClCompile Include="src\ldtk.cpp" />
+    <ClCompile Include="src\level.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\renderer.cpp" />
     <ClCompile Include="src\spatial_grid.cpp" />
@@ -174,11 +179,16 @@
     <ClInclude Include="include\external\styles\turbo\style_turbo.h" />
     <ClInclude Include="include\external\styles\wisteria\style_wisteria.h" />
     <ClInclude Include="include\kotte\application.hpp" />
+    <ClInclude Include="include\kotte\asset_manager.hpp" />
+    <ClInclude Include="include\kotte\asset_registry.hpp" />
     <ClInclude Include="include\kotte\camera.hpp" />
+    <ClInclude Include="include\kotte\character_sprite.hpp" />
     <ClInclude Include="include\kotte\config.hpp" />
     <ClInclude Include="include\kotte\entity.hpp" />
     <ClInclude Include="include\kotte\entity_handle.hpp" />
     <ClInclude Include="include\kotte\entity_store.hpp" />
+    <ClInclude Include="include\kotte\ldtk.hpp" />
+    <ClInclude Include="include\kotte\level.hpp" />
     <ClInclude Include="include\kotte\random.hpp" />
     <ClInclude Include="include\kotte\renderer.hpp" />
     <ClInclude Include="include\kotte\spatial_grid.hpp" />

@@ -17,6 +17,10 @@
 #include <string_view>
 #include <vector>
 
+#include "asset_manager.hpp"
+#include "character_sprite.hpp"
+#include "level.hpp"
+
 namespace kotte
 {
     enum class Game_Sate {
@@ -47,6 +51,8 @@ namespace kotte
             int window_height,
             std::string_view title,
             const Config& config,
+            const Level& level,
+            const AssetRegistry& asset_registry,
             int target_fps = 0);
 
         Application(const Application&) = delete;
@@ -134,7 +140,7 @@ namespace kotte
         void render_start_hud() const;
         void render();
         void render_game_over() const;
-        void populate_entities();
+        void populate_entities(const Level& level);
         void initialize_enemies();
         [[nodiscard]] Entity& entity(EntityHandle handle) noexcept;
         [[nodiscard]] const Entity& entity(EntityHandle handle) const noexcept;
@@ -142,10 +148,11 @@ namespace kotte
         [[nodiscard]] const Entity& player() const noexcept;
         [[nodiscard]] Rectangle entity_world_bounds(const Entity& entity) const noexcept;
         [[nodiscard]] Rectangle entity_collision_bounds(const Entity& entity) const noexcept;
-        // new
+        
         [[nodiscard]] Entity spawn_entity(int x, int y, EntityKind kind) const noexcept;
         [[nodiscard]] Vector2 entity_offset(EntityKind kind) const noexcept;
-        // stop new
+        [[nodiscard]] static Vector2 tile_floor_anchor(int column, int row, float tile_width, float tile_height) noexcept;
+        
         [[nodiscard]] bool entity_movement_is_blocked(
             EntityHandle moving_entity_handle,
             Vector2 proposed_position);
@@ -159,6 +166,12 @@ namespace kotte
         [[nodiscard]] static float entity_roundness(EntityKind kind) noexcept;
         
         [[nodiscard]] static std::string get_game_state_name(Game_Sate state) noexcept;
+        
+        // Matches the native size of the bombman asset pack's floor tiles
+        // (tile_env*_floor.png); wall, crate and character art stands taller
+        // than a single tile and is anchored at its base, not squeezed to fit.
+        static constexpr int tile_width_ = 50;
+        static constexpr int tile_height_ = 45;
         
         static constexpr int tile_size_ = 40;
         static constexpr int spatial_cell_tiles_ = 8;
@@ -193,37 +206,47 @@ namespace kotte
         static constexpr int kills_to_win = 10;
         // end new data
         
-        // start new state
         Game_Sate state_ = Game_Sate::Start;
         bool show_debug_ = false;
         int starting_enemies_ = 0;
-        // end new state
+        bool exit_requested_ = false;
+        int room_width_;
+        int room_height_;
         
         Window window_; // Constructed first, destroyed last.
+        // Textures belong to the window's GL context, so the manager that
+        // owns them comes right after it. The handles below are non-owning
+        // views into the manager, looked up once at construction.
+        
+        AssetManager assets_;
+        Texture2D floor_texture_;
+        Texture2D wall_texture_;
+        Texture2D crate_texture_;
+        CharacterSprite player_sprite_;
+        CharacterSprite enemy_sprite_;
+        
         Input input_;
         Camera camera_;
         Random random_;
         TileMap map_;
         EntityStore entities_;
-        std::vector<EntityHandle> enemy_handles_;
-        std::vector<EntityHandle> active_bomb_handles_;
-        std::vector<EntityHandle> pickup_handles_;
+        Level level_;
         SpatialGrid spatial_grid_;
         Renderer renderer_;
         FrameActions frame_actions_;
+        CollisionDiagnostics collision_diagnostics_;
+        Config config_;
+        EntityHandle player_handle_;
+        
+        std::vector<EntityHandle> enemy_handles_;
+        std::vector<EntityHandle> active_bomb_handles_;
+        std::vector<EntityHandle> pickup_handles_;
         std::vector<PlaceBombRequest> place_bomb_requests_;
         std::vector<BombDetonated> bomb_detonated_facts_;
         std::vector<DestroyEntityRequest> destroy_entity_requests_;
         std::vector<SpawnPickupRequest> spawn_pickup_request_;
         std::vector<TriggerBombRequest> trigger_bomb_request_;
-        // new buffer for damage
         std::vector<DamageEntityRequest> damage_entity_requests_;
         std::vector<BlastEffect> blast_effects_;
-        CollisionDiagnostics collision_diagnostics_;
-        Config config_;
-        int room_width_;
-        int room_height_;
-        EntityHandle player_handle_;
-        bool exit_requested_ = false;
     };
 }
