@@ -8,14 +8,14 @@
 #include "kotte/spatial_grid.hpp"
 #include "kotte/tile_map.hpp"
 #include "kotte/window.hpp"
+#include "kotte/ui.hpp"
+#include "kotte/input.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <raylib.h>
 #include <string_view>
 #include <vector>
-
-#include "input.hpp"
 
 namespace kotte
 {

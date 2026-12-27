@@ -9,11 +9,49 @@
 
 namespace kotte
 {
+    enum class Action;
+    static const std::unordered_map<std::string, int> KEYS{
+        {"A", KEY_A}, {"B", KEY_B}, {"C", KEY_C}, {"D", KEY_D}, {"E", KEY_E},
+        {"F", KEY_F}, {"G", KEY_G}, {"H", KEY_H}, {"I", KEY_I}, {"J", KEY_J},
+        {"K", KEY_K}, {"L", KEY_L}, {"M", KEY_M}, {"N", KEY_N}, {"O", KEY_O},
+        {"P", KEY_P}, {"Q", KEY_Q}, {"R", KEY_R}, {"S", KEY_S}, {"T", KEY_T},
+        {"U", KEY_U}, {"V", KEY_V}, {"W", KEY_W}, {"X", KEY_X}, {"Y", KEY_Y},
+        {"Z", KEY_Z},
+        {"ZERO", KEY_ZERO}, {"ONE", KEY_ONE}, {"TWO", KEY_TWO}, {"THREE", KEY_THREE},
+        {"FOUR", KEY_FOUR}, {"FIVE", KEY_FIVE}, {"SIX", KEY_SIX}, {"SEVEN", KEY_SEVEN},
+        {"EIGHT", KEY_EIGHT}, {"NINE", KEY_NINE},
+        {"UP", KEY_UP}, {"DOWN", KEY_DOWN}, {"LEFT", KEY_LEFT}, {"RIGHT", KEY_RIGHT},
+        {"SPACE", KEY_SPACE}, {"ESCAPE", KEY_ESCAPE}, {"ENTER", KEY_ENTER}, {"TAB", KEY_TAB},
+        {"BACKSPACE", KEY_BACKSPACE},
+        {"LEFT_SHIFT", KEY_LEFT_SHIFT}, {"RIGHT_SHIFT", KEY_RIGHT_SHIFT},
+        {"LEFT_CONTROL", KEY_LEFT_CONTROL}, {"RIGHT_CONTROL", KEY_RIGHT_CONTROL},
+        {"LEFT_ALT", KEY_LEFT_ALT}, {"RIGHT_ALT", KEY_RIGHT_ALT},
+        {"F1", KEY_F1}, {"F2", KEY_F2}, {"F3", KEY_F3}, {"F4", KEY_F4},
+        {"F5", KEY_F5}, {"F6", KEY_F6}, {"F7", KEY_F7}, {"F8", KEY_F8},
+        {"F9", KEY_F9}, {"F10", KEY_F10}, {"F11", KEY_F11}, {"F12", KEY_F12},
+    };
+    
+    static std::unordered_map<int, std::string> create_reverse_keys(
+        const std::unordered_map<std::string, int>& map
+    ) {
+        std::unordered_map<int, std::string> reverse;
+        for (const auto& [name, code] : map) {
+            reverse[code] = name;
+        }
+        return reverse;
+    }
+
+    // Initialize the reverse map statically
+    static const std::unordered_map<int, std::string> KEYS_NAME_MAP = 
+        create_reverse_keys(KEYS);
+    
     // Maps a key name such as "W" or "SPACE" (one of the values accepted by
     // config_schema.json's key_name definition) to the matching raylib
     // KEY_* constant. Throws std::runtime_error for an unrecognized name.
     [[nodiscard]] int key_from_name(const std::string& name);
 
+    [[nodiscard]] std::string name_from_key(int key);
+    
     enum class Action {
         quit,
         place_bomb,
@@ -41,6 +79,7 @@ namespace kotte
         [[nodiscard]] bool pressed(Action action) const noexcept;
         [[nodiscard]] Vector2 get(Direction direction) const noexcept;
 
+        int get_action_key(Action action) const;
     private:
         struct DirectionBinding final {
             std::vector<int> up;

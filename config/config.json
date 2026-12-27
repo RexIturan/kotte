@@ -1,13 +1,15 @@
 {
     "input": {
-        "move_up": "W",
-        "move_left": "A",
+        "debug": "F1",
         "move_down": "S",
+        "move_left": "A",
         "move_right": "D",
+        "move_up": "W",
         "place_bomb": "SPACE",
-        "quit": "Q"
+        "quit": "Q",
+        "restart": "R"
     },
     "seed": 323453473861,
-    "tile_map_height": 10,
-    "tile_map_width": 10
+    "tile_map_height": 13,
+    "tile_map_width": 17
 }

@@ -13,6 +13,8 @@ namespace kotte
         std::string move_right;
         std::string place_bomb;
         std::string quit;
+        std::string restart;
+        std::string debug;
     };
 
     // The map's size is not configured here: it is the level's size, read

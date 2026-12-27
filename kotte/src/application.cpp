@@ -28,14 +28,7 @@ namespace kotte
             static_cast<float>(map_.height() * tile_size_)}, spatial_cell_size_}
         , config_{config}{
         
-        input_.bind(Action::quit, { KEY_ESCAPE, key_from_name(config.input.quit) });
-        input_.bind(
-            Direction::move,
-            { key_from_name(config.input.move_up) },
-            { key_from_name(config.input.move_down) },
-            { key_from_name(config.input.move_left) },
-            { key_from_name(config.input.move_right) }
-        );
+        ui_init();
         
         init_game();
     }
@@ -155,13 +148,11 @@ namespace kotte
             request_exit();
         }
         
-        //todo add this into the input map
-        if(IsKeyPressed(KEY_F1)){
+        if(input_.pressed(Action::debug)){
             show_debug_ = !show_debug_;
         }
         
-        //todo add this into the input map
-        if (IsKeyPressed(KEY_R)){
+        if (input_.pressed(Action::restart)){
             reset_game();
         }
         
@@ -787,7 +778,8 @@ namespace kotte
         // draw text
         std::string text;
         
-        text = "Kill all Enemies! Press R to start!";
+        auto name = name_from_key(input_.get_action_key(Action::restart));
+        text = std::format("Kill all Enemies! Press {} to start!", name);
         
         Vector2 textSize = MeasureTextEx(font, text.c_str(), (float)fontSize, fontSize*.1f);
         
@@ -811,10 +803,11 @@ namespace kotte
         // draw text
         std::string text;
         
+        auto name = name_from_key(input_.get_action_key(Action::restart));
         if (state_ == Game_Sate::Won) {
-            text = "Game Won! Press R to restart!";
+            text = std::format("Game Won! Press {} to restart!", name);
         } else {
-            text = "Game Lost! Press R to restart!";
+            text = std::format("Game Lost! Press {} to restart!", name);
         }
         
         Vector2 textSize = MeasureTextEx(font, text.c_str(), (float)fontSize, fontSize*.1f);
@@ -965,10 +958,12 @@ namespace kotte
             }
             
             render_hud();
+            ui_render();
         }
         
         if (state_ == Game_Sate::Start) {
             render_start_hud();
+            ui_render_main_menu();
         }
         
         if (state_ == Game_Sate::Won || state_ == Game_Sate::Lost) {

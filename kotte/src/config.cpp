@@ -16,6 +16,8 @@ namespace kotte
         json.at("move_down").get_to(bindings.move_down);
         json.at("move_right").get_to(bindings.move_right);
         json.at("quit").get_to(bindings.quit);
+        json.at("restart").get_to(bindings.restart);
+        json.at("debug").get_to(bindings.debug);
     }
 
     void to_json(nlohmann::json& json, const KeyBindings& bindings){
@@ -26,6 +28,8 @@ namespace kotte
             { "move_down", bindings.move_down },
             { "move_right", bindings.move_right },
             { "quit", bindings.quit },
+            { "restart", bindings.restart },
+            { "debug", bindings.debug },
         };
     }
 
@@ -56,7 +60,9 @@ namespace kotte
                 .move_down = "S",
                 .move_right = "D",
                 .place_bomb = "SPACE",
-                .quit = "Q"
+                .quit = "Q",
+                .restart = "R",
+                .debug = "F1"
             }
         };
     }
