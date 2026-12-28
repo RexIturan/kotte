@@ -482,7 +482,10 @@ namespace kotte
         // deliberately outlives this simulation phase.
         
         // potential change to make the bomb appear higher than directly on the "feet" of the player
-        // const Vector2 player_bomb_place_offset = Vector2{0, entity_collision_bounds(player()).height/2}; 
+        // const Vector2 player_bomb_place_offset = Vector2{0, entity_collision_bounds(player()).height/2};
+        
+        // const auto coord = tile_coord(player().world_position);
+        // const auto spawn_pos = tile_floor_anchor(coord.x, coord.y, tile_width_, tile_height_); 
         place_bomb_requests_.push_back({
             player_handle_,
             tile_center(player().world_position)
@@ -1101,7 +1104,7 @@ namespace kotte
                         
                         renderer_.submit({
                             destination,
-                            debug_color,
+                            debug_collider_solid_color,
                             RenderLayer::debug,
                             depth,
                             0.0f,
@@ -1134,7 +1137,7 @@ namespace kotte
                         bounds.y = screen_position.y;
                         renderer_.submit({
                             bounds,
-                            debug_color,
+                            debug_collider_danger_color,
                             RenderLayer::debug,
                             tile_world_center.y,
                             0.3f,
@@ -1160,9 +1163,15 @@ namespace kotte
                     bounds.x = screen_position.x;
                     bounds.y = screen_position.y;
                     
+                    auto color = visible_candidate->kind == EntityKind::enemy
+                        ? debug_collider_danger_color
+                        : visible_candidate->kind == EntityKind::player
+                            ? debug_collider_player_color
+                            : debug_collider_destructable_color;
+                    
                     renderer_.submit({
                         bounds,
-                        debug_color,
+                        color,
                         RenderLayer::debug,
                         visible_candidate->world_position.y,
                         entity_roundness(visible_candidate->kind),

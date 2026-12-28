@@ -44,8 +44,8 @@ namespace kotte
                     DrawRectangleRounded(command.screen_bounds, command.roundness, 6, command.color);
                     break;
                 case RenderMode::wireframe:
-                    DrawRectangleRec(command.screen_bounds, ColorAlpha(command.color, 0.2f));
-                    DrawRectangleLinesEx(command.screen_bounds, 1, command.color);
+                    DrawRectangleRec(command.screen_bounds, ColorAlpha(command.color, 0.4f));
+                    DrawRectangleLinesEx(command.screen_bounds, 2, command.color);
                     break;
             }
         }
