@@ -34,11 +34,19 @@ namespace kotte
                     static_cast<float>(command.texture.width),
                     static_cast<float>(command.texture.height)}
                 : command.source;
-                DrawTexturePro(command.texture, source, command.screen_bounds, {0.0f, 0.0f}, 0.0f, WHITE);
+                
+                DrawTexturePro(command.texture, source, command.screen_bounds, {0.0f, 0.0f}, 0.0f, command.color);
                 continue;
             }
 
-            DrawRectangleRounded(command.screen_bounds, command.roundness, 6, command.color);
+            switch (command.mode) {
+                case RenderMode::solid:
+                    DrawRectangleRounded(command.screen_bounds, command.roundness, 6, command.color);
+                    break;
+                case RenderMode::wireframe:
+                    DrawRectangleLinesEx(command.screen_bounds, 1, command.color);
+                    break;
+            }
         }
     }
 

@@ -33,17 +33,13 @@ namespace kotte
     }
 
     CharacterSprite::CharacterSprite(const Texture2D& texture) noexcept
-        : texture_{texture}{
+        : Sprite(texture) {
     }
 
-    const Texture2D& CharacterSprite::texture() const noexcept{
-        return texture_;
-    }
-
-    Vector2 CharacterSprite::frame_size() const noexcept{
+    Vector2Int CharacterSprite::frame_size() const noexcept {
         return {
-            static_cast<float>(texture_.width) / static_cast<float>(column_count),
-            static_cast<float>(texture_.height) / static_cast<float>(row_count)
+            texture_.width / column_count,
+            texture_.height / row_count
         };
     }
 

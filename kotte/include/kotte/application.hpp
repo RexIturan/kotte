@@ -8,7 +8,6 @@
 #include "kotte/spatial_grid.hpp"
 #include "kotte/tile_map.hpp"
 #include "kotte/window.hpp"
-#include "kotte/ui.hpp"
 #include "kotte/input.hpp"
 
 #include <cstddef>
@@ -20,6 +19,7 @@
 #include "asset_manager.hpp"
 #include "character_sprite.hpp"
 #include "level.hpp"
+#include "util/vector_extension.hpp"
 
 namespace kotte
 {
@@ -39,7 +39,7 @@ namespace kotte
         std::size_t unique_candidates = 0;
         std::size_t exact_tests = 0;
         std::size_t contacts = 0;
-        std::size_t boundary_blocks = 0;
+        std::size_t wall_blocks = 0;
         std::size_t blocked_moves = 0;
         std::size_t enemy_turns = 0;
     };
@@ -97,7 +97,7 @@ namespace kotte
         };
         
         struct BlastEffect final {
-            std::vector<Vector2> tile_centres;
+            std::vector<Vector2> tile_centers;
             float remaining_seconds = 0.0f;
         };
 
@@ -146,65 +146,23 @@ namespace kotte
         [[nodiscard]] const Entity& entity(EntityHandle handle) const noexcept;
         [[nodiscard]] Entity& player() noexcept;
         [[nodiscard]] const Entity& player() const noexcept;
-        [[nodiscard]] Rectangle entity_world_bounds(const Entity& entity) const noexcept;
-        [[nodiscard]] Rectangle entity_collision_bounds(const Entity& entity) const noexcept;
         
         [[nodiscard]] Entity spawn_entity(int x, int y, EntityKind kind) const noexcept;
-        [[nodiscard]] Vector2 entity_offset(EntityKind kind) const noexcept;
+        
         [[nodiscard]] static Vector2 tile_floor_anchor(int column, int row, float tile_width, float tile_height) noexcept;
         
+        [[nodiscard]] bool collision_bounds_overlap_wall(Rectangle collision_bounds) const noexcept;
         [[nodiscard]] bool entity_movement_is_blocked(
             EntityHandle moving_entity_handle,
             Vector2 proposed_position);
-        [[nodiscard]] static bool is_solid(EntityKind kind) noexcept;
         [[nodiscard]] static Vector2 cardinal_vector(CardinalDirection direction) noexcept;
         [[nodiscard]] CardinalDirection different_enemy_direction(CardinalDirection current_direction);
         [[nodiscard]] bool owner_has_bomb_slots_open(EntityHandle owner) const noexcept;
-        [[nodiscard]] static Vector2 tile_centre(Vector2 world_position) noexcept;
-        [[nodiscard]] static Vector2 tile_centre(int column, int row) noexcept;
-        [[nodiscard]] static Color entity_color(EntityKind kind) noexcept;
-        [[nodiscard]] static float entity_roundness(EntityKind kind) noexcept;
+        [[nodiscard]] Vector2Int tile_coord(Vector2 world_position) const noexcept;
+        [[nodiscard]] static Vector2 tile_center(Vector2 world_position) noexcept;
+        [[nodiscard]] static Vector2 tile_center(int column, int row) noexcept;
         
         [[nodiscard]] static std::string get_game_state_name(Game_Sate state) noexcept;
-        
-        // Matches the native size of the bombman asset pack's floor tiles
-        // (tile_env*_floor.png); wall, crate and character art stands taller
-        // than a single tile and is anchored at its base, not squeezed to fit.
-        static constexpr int tile_width_ = 50;
-        static constexpr int tile_height_ = 45;
-        
-        static constexpr int tile_size_ = 40;
-        static constexpr int spatial_cell_tiles_ = 8;
-        static constexpr float spatial_cell_size_ = tile_size_ * spatial_cell_tiles_;
-        static constexpr float player_speed_ = 240.0f;
-        static constexpr float enemy_speed_ = 80.0f;
-        static constexpr float bomb_fuse_seconds_ = 2.0f;
-        // static constexpr std::uint8_t bomb_blast_range_ = 3;
-        static constexpr float blast_effect_seconds_ = 0.35f;
-        static constexpr Color background_color_{0x11, 0x22, 0x33, 0xff};
-        static constexpr Color floor_colors_[3]{
-            Color{0x38, 0x49, 0x52, 0xff},
-            Color{0x3d, 0x4f, 0x59, 0xff},
-            Color{0x42, 0x55, 0x60, 0xff}
-        };
-        static constexpr Color player_color_{0xf2, 0xc1, 0x4e, 0xff};
-        static constexpr Color shield_color_{0x00, 0x00, 0xff, 0x60};
-        static constexpr Color bomb_color_{0x20, 0x24, 0x2a, 0xff};
-        static constexpr Color blast_color_{0xf2, 0x8f, 0x3b, 0xe8};
-        static constexpr Color crate_color_{0xb0, 0x72, 0x3c, 0xff};
-        static constexpr Color enemy_color_{0xd9, 0x4f, 0x70, 0xff};
-        static constexpr Color pickup_color_{0x67, 0x4D, 0xF0, 0xff};
-        static constexpr Color wall_color_{0x78, 0x5f, 0x47, 0xff};
-
-        // start new data
-        static constexpr int player_max_health_ = 5;
-        static constexpr std::uint8_t player_init_bomb_reach_ = 1;
-        static constexpr std::uint8_t player_init_max_bomb_reach_ = 10;
-        static constexpr int player_bomb_count_ = 3;
-        static constexpr float pickup_spawn_change_ = 0.1f;
-        static constexpr float player_invulnerability_timer_ = 1.f;
-        static constexpr int kills_to_win = 10;
-        // end new data
         
         Game_Sate state_ = Game_Sate::Start;
         bool show_debug_ = false;
@@ -219,9 +177,13 @@ namespace kotte
         // views into the manager, looked up once at construction.
         
         AssetManager assets_;
-        Texture2D floor_texture_;
-        Texture2D wall_texture_;
-        Texture2D crate_texture_;
+        
+        // move to application state
+        Sprite floor_sprite_;
+        Sprite wall_sprite_;
+        Sprite crate_sprite_;
+        Sprite bomb_sprite_;
+        Sprite pickup_sprite_;
         CharacterSprite player_sprite_;
         CharacterSprite enemy_sprite_;
         

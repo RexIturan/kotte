@@ -15,7 +15,9 @@ namespace kotte
         wall,
         crate,
         player,
-        enemy
+        enemy,
+        bomb,
+        pickup,
     };
 
     [[nodiscard]] std::string_view to_string(AssetId id) noexcept;

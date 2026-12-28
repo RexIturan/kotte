@@ -7,10 +7,16 @@
 
 namespace kotte
 {
+    enum class RenderMode : std::uint8_t {
+        solid,
+        wireframe
+    };
+    
     enum class RenderLayer : std::uint8_t {
         ground,
+        world,
         effect,
-        world
+        debug,
     };
 
     struct RenderCommand final {
@@ -19,6 +25,7 @@ namespace kotte
         RenderLayer layer = RenderLayer::world;
         float depth = 0.0f;
         float roundness = 0.0f;
+        RenderMode mode = RenderMode::solid;
         // An invalid (default-constructed) texture means "no art yet": the
         // command falls back to a plain rounded rectangle in `color`.
         Texture2D texture{};

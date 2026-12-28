@@ -8,7 +8,7 @@ namespace kotte
         : viewport_size_{viewport_size}{
     }
 
-    void Camera::set_centre(Vector2 world_position) noexcept{
+    void Camera::set_center(Vector2 world_position) noexcept{
         centre_ = world_position;
     }
 

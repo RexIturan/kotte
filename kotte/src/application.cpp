@@ -7,11 +7,15 @@
 #include <raymath.h>
 #include <string>
 #include <utility>
+#include <kotte/constants.hpp>
+
+#include "kotte/ui.hpp"
+#include "kotte/model.hpp"
 
 namespace kotte
 {    
     // Computes a tile texture's destination at its native size, anchored
-    // to the bottom of the cell and centred horizontally. Floor art
+    // to the bottom of the cell and centerd horizontally. Floor art
     // matches the cell exactly; wall art stands taller and is meant to
     // spill upward into the row above, the same "anchored at the base"
     // idea used for entity sprites taller than their footprint.
@@ -51,10 +55,13 @@ namespace kotte
         int target_fps)
         : window_{width, height, title, target_fps} 
         , assets_(asset_registry)
-        , floor_texture_{assets_.texture(AssetId::floor)}    , wall_texture_{assets_.texture(AssetId::wall)}
-        , crate_texture_{assets_.texture(AssetId::crate)}
+        , floor_sprite_{assets_.texture(AssetId::floor)}
+        , wall_sprite_{assets_.texture(AssetId::wall)}
+        , crate_sprite_{assets_.texture(AssetId::crate)}
         , player_sprite_{assets_.texture(AssetId::player)}
         , enemy_sprite_{assets_.texture(AssetId::enemy)}
+        , bomb_sprite_{assets_.texture(AssetId::bomb)}
+        , pickup_sprite_{assets_.texture(AssetId::pickup)}
         , input_{config}
         , camera_{window_.size()}
         , random_{seed(config)}
@@ -63,8 +70,8 @@ namespace kotte
         , level_{level}
         , map_{make_room(level)}
         , spatial_grid_{{
-            static_cast<float>(map_.width() * tile_size_),
-            static_cast<float>(map_.height() * tile_size_)}, spatial_cell_size_}
+            static_cast<float>(map_.width() * tile_width_),
+            static_cast<float>(map_.height() * tile_height_)}, spatial_cell_size_}
         , config_{config}{
         
         ui_init();
@@ -74,9 +81,9 @@ namespace kotte
 
     void Application::init_game() {
         random_ = Random{seed(config_)};
-        map_ = TileMap{make_room(level_)};
+        map_ = make_room(level_);
         spatial_grid_ = SpatialGrid{
-            {static_cast<float>(map_.width() * tile_size_), static_cast<float>(map_.height() * tile_size_)},
+            {static_cast<float>(map_.width() * tile_width_), static_cast<float>(map_.height() * tile_height_)},
             spatial_cell_size_
         };
         
@@ -255,11 +262,11 @@ namespace kotte
         for(const BombDetonated& fact : bomb_detonated_facts_){
             BlastEffect effect;
             effect.remaining_seconds = blast_effect_seconds_;
-            effect.tile_centres.reserve(static_cast<std::size_t>(fact.blast_range) * 4 + 1);
+            effect.tile_centers.reserve(static_cast<std::size_t>(fact.blast_range) * 4 + 1);
 
-            const float tile_extent = static_cast<float>(tile_size_);
-            const int origin_column = static_cast<int>(std::floor(fact.world_position.x / tile_extent));
-            const int origin_row = static_cast<int>(std::floor(fact.world_position.y / tile_extent));
+            const auto coord = tile_coord(fact.world_position);
+            const int origin_column = coord.x;
+            const int origin_row = coord.y;
             (void) resolve_blast_tile(effect, origin_column, origin_row);
 
             // The detonating bomb must disappear even if its presentation or
@@ -344,7 +351,7 @@ namespace kotte
             }
             
             auto bomb_state = bomb.bomb_state.value();
-            auto bomb_bounds = entity_collision_bounds(bomb);
+            auto bomb_bounds = Entity::entity_collision_bounds(bomb);
             
             if (bomb_state.owner_cleared) {
                 continue;
@@ -364,7 +371,7 @@ namespace kotte
                 }
                 
                 const Entity* candidate = entities_.try_get(candidate_handle);
-                if (!CheckCollisionRecs(bomb_bounds, entity_collision_bounds(*candidate))) {
+                if (!CheckCollisionRecs(bomb_bounds, Entity::entity_collision_bounds(*candidate))) {
                     bomb.bomb_state.value().owner_cleared = true;
                 }
             }
@@ -374,12 +381,12 @@ namespace kotte
 
     void Application::update_pickups() {
         Entity& player_entity = player();
-        auto player_bounds = entity_collision_bounds(player_entity);
+        auto player_bounds = Entity::entity_collision_bounds(player_entity);
         
         for(const EntityHandle& pickup_handle : pickup_handles_) {
             Entity& pickup = entity(pickup_handle);
             
-            if (CheckCollisionRecs(entity_collision_bounds(pickup), player_bounds)) {
+            if (CheckCollisionRecs(Entity::entity_collision_bounds(pickup), player_bounds)) {
                 // todo change player stats here or later?
                 if (player_entity.stats_state) {
                     auto& stats = player_entity.stats_state.value(); 
@@ -397,13 +404,9 @@ namespace kotte
         const Vector2 direction = frame_actions_.player_movement_direction;
 
         Entity& player_entity = player();
-        
-        if (player_entity.health_state.has_value() && player_entity.health_state.value().is_dead) {
-            return;
-        }
-        
-        const Rectangle old_world_bounds = entity_world_bounds(player_entity);
+        const Rectangle old_world_bounds = Entity::entity_world_bounds(player_entity, player_sprite_);
         const Vector2 displacement = direction * (player_speed_ * delta_time);
+        advance_player_animation(player_entity, direction, delta_time);
 
         // Separate proposals let a clear axis slide along a blocked one.
         if(displacement.x != 0.0f){
@@ -413,17 +416,7 @@ namespace kotte
             try_move_player({0.0f, displacement.y});
         }
 
-        const Rectangle player_bounds = entity_world_bounds(player_entity);
-        const Vector2 bounds_offset = player_entity.world_position - Vector2{player_bounds.x, player_bounds.y};
-        const float floor_left = static_cast<float>(tile_size_);
-        const float floor_top = static_cast<float>(tile_size_);
-        const float floor_right = static_cast<float>((map_.width() - 1) * tile_size_);
-        const float floor_bottom = static_cast<float>((map_.height() - 1) * tile_size_);
-        const Vector2 minimum_position{floor_left + bounds_offset.x, floor_top + bounds_offset.y};
-        const Vector2 maximum_position{floor_right - bounds_offset.x, floor_bottom};
-        player_entity.world_position = Vector2Clamp(player_entity.world_position, minimum_position, maximum_position);
-
-        const Rectangle new_world_bounds = entity_world_bounds(player_entity);
+        const Rectangle new_world_bounds = Entity::entity_world_bounds(player_entity, player_sprite_);
         spatial_grid_.update(player_handle_, old_world_bounds, new_world_bounds);
     }
 
@@ -454,7 +447,7 @@ namespace kotte
             ++collision_diagnostics_.movement_attempts;
 
             Entity& enemy = entity(enemy_handle);
-            const Rectangle old_world_bounds = entity_world_bounds(enemy);
+            const Rectangle old_world_bounds = Entity::entity_world_bounds(enemy, enemy_sprite_);
             // Propose one cardinal movement for this enemy.
             const Vector2 direction = cardinal_vector(enemy.movement_heading);
             const Vector2 displacement = direction * (enemy_speed_ * delta_time);
@@ -470,7 +463,7 @@ namespace kotte
             }
 
             enemy.world_position = proposed_position;
-            const Rectangle new_world_bounds = entity_world_bounds(enemy);
+            const Rectangle new_world_bounds = Entity::entity_world_bounds(enemy, enemy_sprite_);
 
             // Synchronize this accepted move before the next enemy query.
             spatial_grid_.update(enemy_handle, old_world_bounds, new_world_bounds);
@@ -489,7 +482,7 @@ namespace kotte
         // const Vector2 player_bomb_place_offset = Vector2{0, entity_collision_bounds(player()).height/2}; 
         place_bomb_requests_.push_back({
             player_handle_,
-            tile_centre(player().world_position)
+            tile_center(player().world_position)
         });
     }
 
@@ -513,7 +506,7 @@ namespace kotte
                 }
             };
             
-            auto query_result = spatial_grid_.query(entity_collision_bounds(bomb));
+            auto query_result = spatial_grid_.query(Entity::entity_collision_bounds(bomb));
             bool placement_blocked = false;
             for (auto potential_blocker : query_result.entity_handles) {
                 auto entity = entities_.try_get(potential_blocker);
@@ -522,7 +515,7 @@ namespace kotte
                     continue;
                 }
                 
-                if (CheckCollisionRecs(entity_collision_bounds(bomb), entity_collision_bounds(*entity))) {
+                if (CheckCollisionRecs(Entity::entity_collision_bounds(bomb), Entity::entity_collision_bounds(*entity))) {
                     switch (entity->kind) {
                         case EntityKind::crate:
                         case EntityKind::bomb:
@@ -544,7 +537,7 @@ namespace kotte
 
             // The store owns the bomb; these handles are synchronized, non-owning
             // views used by spatial queries and timed gameplay.
-            spatial_grid_.insert(bomb_handle, entity_world_bounds(bomb));
+            spatial_grid_.insert(bomb_handle, Entity::entity_world_bounds(bomb, bomb_sprite_));
             active_bomb_handles_.push_back(bomb_handle);
         }
 
@@ -556,7 +549,7 @@ namespace kotte
             if (random_.coin_flip(pickup_spawn_change_)) {
                 auto new_entity = Entity{EntityKind::pickup, request.world_position};
                 const EntityHandle handle = entities_.create(new_entity);
-                spatial_grid_.insert(handle, entity_world_bounds(new_entity));
+                spatial_grid_.insert(handle, Entity::entity_world_bounds(new_entity, pickup_sprite_));
                 pickup_handles_.push_back(handle);
             }
         }
@@ -579,9 +572,30 @@ namespace kotte
                 continue;
             }
 
+            Sprite* sprite = nullptr;
+            switch (doomed->kind) {
+                case EntityKind::player:
+                    sprite = &player_sprite_;
+                    break;
+                case EntityKind::bomb:
+                    sprite = &bomb_sprite_;
+                    break;
+                case EntityKind::crate:
+                    sprite = &crate_sprite_;
+                    break;
+                case EntityKind::enemy:
+                    sprite = &enemy_sprite_;
+                    break;
+                case EntityKind::pickup:
+                    sprite = &pickup_sprite_;
+                    break;
+                default:
+                    throw std::invalid_argument{"No sprite found."};
+            }
+            
             // Spatial membership is derived from the live entity, so remove it
             // while the handle can still resolve to the bounds used at insertion.
-            spatial_grid_.remove(request.entity, entity_world_bounds(*doomed));
+            spatial_grid_.remove(request.entity, Entity::entity_world_bounds(*doomed, *sprite));
             const bool destroyed = entities_.destroy(request.entity);
             assert(destroyed);
             (void) destroyed;
@@ -607,15 +621,14 @@ namespace kotte
         BlastEffect& effect,
         int column,
         int row){
-        const Vector2 centre = tile_centre(column, row);
-        effect.tile_centres.push_back(centre);
+        const Vector2 center = tile_center(column, row);
+        effect.tile_centers.push_back(center);
 
-        const float tile_extent = static_cast<float>(tile_size_);
         const Rectangle tile_bounds{
-            static_cast<float>(column) * tile_extent,
-            static_cast<float>(row) * tile_extent,
-            tile_extent,
-            tile_extent
+            static_cast<float>(column) * static_cast<float>(tile_width_),
+            static_cast<float>(row) * static_cast<float>(tile_height_),
+            static_cast<float>(tile_width_),
+            static_cast<float>(tile_height_)
         };
         const SpatialQuery contacts = spatial_grid_.query(tile_bounds);
         bool blocked_by_crate = false;
@@ -625,7 +638,7 @@ namespace kotte
         for(const EntityHandle handle : contacts.entity_handles){
             const Entity* candidate = entities_.try_get(handle);
             if(candidate == nullptr
-                || !CheckCollisionRecs(tile_bounds, entity_collision_bounds(*candidate))){
+                || !CheckCollisionRecs(tile_bounds, Entity::entity_collision_bounds(*candidate))){
                 continue;
             }
 
@@ -678,7 +691,7 @@ namespace kotte
     void Application::update_camera(float delta_time) noexcept{
         (void) delta_time; // name the argument to avoid the static analyzer yelling at us. :) We'll animate the camera later.
         camera_.set_viewport_size(window_.size());
-        camera_.set_centre(player().world_position);
+        camera_.set_center(player().world_position);
     }
 
     void Application::render_debug_hud(
@@ -863,8 +876,9 @@ namespace kotte
         Frame frame{background_color_};
 
         if (state_ == Game_Sate::Playing || state_ == Game_Sate::Won || state_ == Game_Sate::Lost) {
+            renderer_.clear();
             const Rectangle world_view = camera_.world_view();
-            const TileRange visible_tiles = map_.tiles_overlapping(world_view, tile_size_);
+            const TileRange visible_tiles = map_.tiles_overlapping(world_view, tile_width_, tile_height_);
             std::size_t tiles_rendered = 0;
 
             for(int y = visible_tiles.first_row; y < visible_tiles.past_last_row; ++y){
@@ -873,15 +887,15 @@ namespace kotte
                     
                     const Color color = tile.type == TileType::wall
                         ? wall_color_
-                        : floor_colors_[tile.variation % 3];
+                        : WHITE;// floor_colors_[tile.variation % 3];
 
                     const Texture2D& texture = tile.type == TileType::wall
-                        ? wall_texture_
-                        : floor_texture_;
+                        ? wall_sprite_.texture()
+                        : floor_sprite_.texture();
                     
                     const Vector2 tile_world_position{
-                        static_cast<float>(x * tile_size_),
-                        static_cast<float>(y * tile_size_)
+                        static_cast<float>(x * tile_width_),
+                        static_cast<float>(y * tile_height_)
                     };
                     const Vector2 tile_screen_position = camera_.world_to_screen(tile_world_position);
 
@@ -892,8 +906,12 @@ namespace kotte
                         ? RenderLayer::ground
                         : RenderLayer::world;
                     
-                    const float depth = static_cast<float>((y + 1) * tile_height_);
-                    renderer_.submit({destination, color, layer, depth, 0.0f, texture});
+                    // Depth is the tile's own bottom edge in world space, the
+                    // same "anchor row" metric used for entity depth below,
+                    // so a mover standing north of this wall sorts behind its
+                    // overhang instead of always drawing on top of it.
+                    const float depth = (static_cast<float>(y + 1) * tile_height_);
+                    renderer_.submit({destination, color, layer, depth, 0.0f, RenderMode::solid, texture});
                     ++tiles_rendered;
                 }
             }
@@ -901,18 +919,17 @@ namespace kotte
             const SpatialQuery spatial_query = spatial_grid_.query(world_view);
             std::size_t exact_visibility_tests = 0;
             std::size_t visible_entities = 0;
-            renderer_.clear();
 
             // Blast effects are short-lived presentation values, not authoritative
             // entities. Rebuilding commands here keeps their lifetime out of gameplay.
             constexpr float blast_inset = 3.0f;
             for(const BlastEffect& effect : blast_effects_){
-                for(const Vector2 tile_world_centre : effect.tile_centres){
+                for(const Vector2 tile_world_center : effect.tile_centers){
                     Rectangle bounds{
-                        tile_world_centre.x - static_cast<float>(tile_size_) / 2.0f + blast_inset,
-                        tile_world_centre.y - static_cast<float>(tile_size_) / 2.0f + blast_inset,
-                        static_cast<float>(tile_size_) - blast_inset * 2.0f,
-                        static_cast<float>(tile_size_) - blast_inset * 2.0f
+                        tile_world_center.x - static_cast<float>(tile_width_) / 2.0f + blast_inset,
+                        tile_world_center.y - static_cast<float>(tile_height_) / 2.0f + blast_inset,
+                        static_cast<float>(tile_width_) - blast_inset * 2.0f,
+                        static_cast<float>(tile_height_) - blast_inset * 2.0f
                     };
                     if(!CheckCollisionRecs(bounds, world_view)){
                         continue;
@@ -925,21 +942,40 @@ namespace kotte
                         bounds,
                         blast_color_,
                         RenderLayer::effect,
-                        tile_world_centre.y,
+                        tile_world_center.y,
                         0.3f
                     });
                 }
             }
 
-            // The spatial query replaces Week 3's complete entity scan. Its result is
-            // only a candidate list, so every candidate still needs an exact test.
             for(const EntityHandle entity_handle : spatial_query.entity_handles){
                 const Entity* visible_candidate = entities_.try_get(entity_handle);
                 if(visible_candidate == nullptr){
                     continue;
                 }
 
-                Rectangle bounds = entity_world_bounds(*visible_candidate);
+                Sprite* sprite = nullptr;
+                switch (visible_candidate->kind) {
+                    case EntityKind::player:
+                        sprite = &player_sprite_;
+                        break;
+                    case EntityKind::bomb:
+                        sprite = &bomb_sprite_;
+                        break;
+                    case EntityKind::crate:
+                        sprite = &crate_sprite_;
+                        break;
+                    case EntityKind::enemy:
+                        sprite = &enemy_sprite_;
+                        break;
+                    case EntityKind::pickup:
+                        sprite = &pickup_sprite_;
+                        break;
+                    default:
+                        throw std::invalid_argument{"No sprite found."};
+                }
+                
+                Rectangle bounds = Entity::entity_world_bounds(*visible_candidate, *sprite);
                 ++exact_visibility_tests;
                 if(!CheckCollisionRecs(bounds, world_view)){
                     continue;
@@ -956,7 +992,7 @@ namespace kotte
                 Rectangle source{};
                 switch(visible_candidate->kind){
                     case EntityKind::crate:
-                        texture = crate_texture_;
+                        texture = crate_sprite_.texture();
                         break;
                     case EntityKind::player:
                         texture = player_sprite_.texture();
@@ -982,6 +1018,7 @@ namespace kotte
                             layer,
                             visible_candidate->world_position.y,
                             entity_roundness(visible_candidate->kind),
+                            RenderMode::solid,
                             texture,
                             source
                         });    
@@ -996,6 +1033,7 @@ namespace kotte
                             layer,
                             visible_candidate->world_position.y,
                             entity_roundness(visible_candidate->kind),
+                            RenderMode::solid,
                             texture,
                             source
                         });
@@ -1007,6 +1045,7 @@ namespace kotte
                             layer,
                             visible_candidate->world_position.y,
                             entity_roundness(visible_candidate->kind),
+                            RenderMode::solid,
                             texture,
                             source
                         });    
@@ -1018,11 +1057,113 @@ namespace kotte
                         layer,
                         visible_candidate->world_position.y,
                         entity_roundness(visible_candidate->kind),
+                        RenderMode::solid,
                         texture,
                         source
                     });    
                 }
             }
+            
+            if (show_debug_) {
+                for(int y = visible_tiles.first_row; y < visible_tiles.past_last_row; ++y){
+                    for(int x = visible_tiles.first_column; x < visible_tiles.past_last_column; ++x){
+                        const Tile& tile = map_.at(x, y);
+                    
+                        if (tile.type == TileType::floor) {
+                            continue;
+                        }
+                        
+                        const Texture2D& texture = tile.type == TileType::wall
+                            ? wall_sprite_.texture()
+                            : floor_sprite_.texture();
+                    
+                        const Vector2 tile_world_position{
+                            static_cast<float>(x * tile_width_),
+                            static_cast<float>(y * tile_height_)
+                        };
+                        const Vector2 tile_screen_position = camera_.world_to_screen(tile_world_position);
+
+                        const Rectangle destination = tile_texture_destination(
+                            texture, tile_screen_position, tile_width_, tile_height_);
+                    
+                        // Depth is the tile's own bottom edge in world space, the
+                        // same "anchor row" metric used for entity depth below,
+                        // so a mover standing north of this wall sorts behind its
+                        // overhang instead of always drawing on top of it.
+                        const float depth = (static_cast<float>(y + 1) * tile_height_);
+                        
+                        renderer_.submit({
+                            destination,
+                            debug_color,
+                            RenderLayer::debug,
+                            depth,
+                            0.0f,
+                            RenderMode::wireframe
+                        });
+                        
+                        ++tiles_rendered;
+                    }
+                }
+                
+                
+                ///// Entities /////
+                
+                // Blast effects are short-lived presentation values, not authoritative
+                // entities. Rebuilding commands here keeps their lifetime out of gameplay.
+                for(const BlastEffect& effect : blast_effects_){
+                    for(const Vector2 tile_world_center : effect.tile_centers){
+                        Rectangle bounds{
+                            tile_world_center.x - static_cast<float>(tile_width_) / 2.0f + blast_inset,
+                            tile_world_center.y - static_cast<float>(tile_height_) / 2.0f + blast_inset,
+                            static_cast<float>(tile_width_) - blast_inset * 2.0f,
+                            static_cast<float>(tile_height_) - blast_inset * 2.0f
+                        };
+                        if(!CheckCollisionRecs(bounds, world_view)){
+                            continue;
+                        }
+
+                        const Vector2 screen_position = camera_.world_to_screen({bounds.x, bounds.y});
+                        bounds.x = screen_position.x;
+                        bounds.y = screen_position.y;
+                        renderer_.submit({
+                            bounds,
+                            debug_color,
+                            RenderLayer::debug,
+                            tile_world_center.y,
+                            0.3f,
+                            RenderMode::wireframe
+                        });
+                    }
+                }
+
+                for(const EntityHandle entity_handle : spatial_query.entity_handles){
+                    const Entity* visible_candidate = entities_.try_get(entity_handle);
+                    if(visible_candidate == nullptr){
+                        continue;
+                    }
+
+                    Rectangle bounds = Entity::entity_collision_bounds(*visible_candidate);
+                    ++exact_visibility_tests;
+                    if(!CheckCollisionRecs(bounds, world_view)){
+                        continue;
+                    }
+
+                    ++visible_entities;
+                    const Vector2 screen_position = camera_.world_to_screen({bounds.x, bounds.y});
+                    bounds.x = screen_position.x;
+                    bounds.y = screen_position.y;
+                    
+                    renderer_.submit({
+                        bounds,
+                        debug_color,
+                        RenderLayer::debug,
+                        visible_candidate->world_position.y,
+                        entity_roundness(visible_candidate->kind),
+                        RenderMode::wireframe
+                    });
+                }
+            }
+            
             renderer_.sort();
             renderer_.execute();
 
@@ -1076,10 +1217,10 @@ namespace kotte
 
         const Entity player_entity{
             .kind = EntityKind::player,
-            .world_position = tile_centre(level.player_spawn.column, level.player_spawn.row),
+            .world_position = tile_center(level.player_spawn.column, level.player_spawn.row),
             .movement_heading = CardinalDirection::down};
         player_handle_ = entities_.create(player_entity);
-        spatial_grid_.insert(player_handle_, entity_world_bounds(player_entity));
+        spatial_grid_.insert(player_handle_, Entity::entity_world_bounds(player_entity, player_sprite_));
 
         for(const TilePosition crate : level.crates){
             if(on_wall(crate)){
@@ -1089,7 +1230,7 @@ namespace kotte
                 .kind = EntityKind::crate,
                 .world_position = tile_floor_anchor(crate.column, crate.row, tile_width_, tile_height_)};
             const EntityHandle handle = entities_.create(new_entity);
-            spatial_grid_.insert(handle, entity_world_bounds(new_entity));
+            spatial_grid_.insert(handle, Entity::entity_world_bounds(new_entity, crate_sprite_));
         }
 
         enemy_handles_.reserve(level.enemy_spawns.size());
@@ -1101,7 +1242,7 @@ namespace kotte
                 .kind = EntityKind::enemy,
                 .world_position = tile_floor_anchor(enemy_spawn.column, enemy_spawn.row, tile_width_, tile_height_)};
             const EntityHandle handle = entities_.create(new_entity);
-            spatial_grid_.insert(handle, entity_world_bounds(new_entity));
+            spatial_grid_.insert(handle, Entity::entity_world_bounds(new_entity, enemy_sprite_));
             enemy_handles_.push_back(handle);
         }
         
@@ -1137,84 +1278,43 @@ namespace kotte
     const Entity& Application::player() const noexcept{
         return entity(player_handle_);
     }
-
-    Rectangle Application::entity_world_bounds(const Entity& entity) const noexcept{
-        Vector2 size{};
-        switch(entity.kind){
-        case EntityKind::player: size = {24.0f, 32.0f}; break;
-        case EntityKind::bomb: size = {22.0f, 22.0f}; break;
-        case EntityKind::crate: size = {36.0f, 48.0f}; break;
-        case EntityKind::enemy: size = {28.0f, 30.0f}; break;
-        case EntityKind::pickup: size = {20.0f, 20.0f}; break;
-        }
-
-        const Vector2 top_left = entity.world_position
-            - entity_offset(entity.kind)
-            - Vector2{size.x / 2.0f, size.y};
-        return {top_left.x, top_left.y, size.x, size.y};
-    }
-
-    Rectangle Application::entity_collision_bounds(const Entity& entity) const noexcept{
-        // Collision uses a smaller footprint around the part touching the
-        // floor. The complete visual rectangle remains in the spatial grid so
-        // broad-phase queries conservatively find every possible contact.
-        Vector2 size{};
-        switch(entity.kind){
-        case EntityKind::player: size = {20.0f, 16.0f}; break;
-        case EntityKind::bomb: size = {18.0f, 12.0f}; break;
-        case EntityKind::crate: size = {32.0f, 32.0f}; break;
-        case EntityKind::enemy: size = {24.0f, 14.0f}; break;
-        case EntityKind::pickup: size = {20.0f, 20.0f}; break;
-        }
-
-        const Vector2 top_left = entity.world_position
-            - entity_offset(entity.kind)
-            - Vector2{size.x / 2.0f, size.y};
-        return {top_left.x, top_left.y, size.x, size.y};
-    }
     
     Entity Application::spawn_entity(int x, int y, EntityKind kind) const noexcept {
-        const Vector2 world_position = tile_centre(x, y);
+        const Vector2 world_position = tile_center(x, y);
         return Entity{kind, world_position};
     }
     
-    Vector2 Application::entity_offset(const EntityKind kind) const noexcept {
-        Vector2 offset{0,0};
-        switch(kind){
-            case EntityKind::player: offset = {0, 0}; break;
-            case EntityKind::bomb:   offset = {0, -10}; break;
-            case EntityKind::crate:  offset = {0, -18}; break;
-            case EntityKind::enemy:  offset = {0, 0}; break;
-            case EntityKind::pickup:  offset = {0, -10}; break;
+    // Finds whether collision_bounds overlaps any TileType::wall cell, the
+    // same test tiles_overlapping already powers for rendering (see
+    // render()'s visible_tiles).
+    bool Application::collision_bounds_overlap_wall(Rectangle collision_bounds) const noexcept{
+        const TileRange tiles = map_.tiles_overlapping(collision_bounds, tile_width_, tile_height_);
+        for(int row = tiles.first_row; row < tiles.past_last_row; ++row){
+            for(int column = tiles.first_column; column < tiles.past_last_column; ++column){
+                if(map_.at(column, row).type == TileType::wall){
+                    return true;
+                }
+            }
         }
-        
-        return offset;
+        return false;
     }
-
+    
     bool Application::entity_movement_is_blocked(
         EntityHandle moving_entity_handle,
         Vector2 proposed_position){
         Entity proposed_entity = entity(moving_entity_handle);
         proposed_entity.world_position = proposed_position;
 
-        // Room walls are a simple boundary rule in the current map. Test the
-        // complete visual bounds directly before asking the grid about entities.
-        const Rectangle proposed_world_bounds = entity_world_bounds(proposed_entity);
-        const float floor_left = static_cast<float>(tile_size_);
-        const float floor_top = static_cast<float>(tile_size_);
-        const float floor_right = static_cast<float>((map_.width() - 1) * tile_size_);
-        const float floor_bottom = static_cast<float>((map_.height() - 1) * tile_size_);
-        const bool leaves_room = proposed_world_bounds.x < floor_left
-            || proposed_world_bounds.y < floor_top
-            || proposed_world_bounds.x + proposed_world_bounds.width > floor_right
-            || proposed_world_bounds.y + proposed_world_bounds.height > floor_bottom;
-        if(leaves_room){
-            ++collision_diagnostics_.boundary_blocks;
+        // Test the collision footprint directly before asking the grid about
+        // entities: visual bounds can stand taller than a tile and
+        // legitimately overlap a wall's tile row above the entity without a
+        // real contact.
+        const Rectangle proposed_collision_bounds = Entity::entity_collision_bounds(proposed_entity);
+        if(collision_bounds_overlap_wall(proposed_collision_bounds)){
+            ++collision_diagnostics_.wall_blocks;
             return true;
         }
-
-        const Rectangle proposed_collision_bounds = entity_collision_bounds(proposed_entity);
-
+        
         // Broad phase: query nearby candidates using the proposed bounds.
         const SpatialQuery spatial_query = spatial_grid_.query(proposed_collision_bounds);
         ++collision_diagnostics_.spatial_queries;
@@ -1232,7 +1332,7 @@ namespace kotte
             }
 
             const Entity* candidate = entities_.try_get(candidate_handle);
-            if(candidate == nullptr || !is_solid(candidate->kind)){
+            if(candidate == nullptr || !Entity::is_solid(candidate->kind)){
                 continue;
             }
             
@@ -1247,7 +1347,7 @@ namespace kotte
 
             // Narrow phase: exact-test the remaining solid candidate.
             ++collision_diagnostics_.exact_tests;
-            if(CheckCollisionRecs(proposed_collision_bounds, entity_collision_bounds(*candidate))){
+            if(CheckCollisionRecs(proposed_collision_bounds, Entity::entity_collision_bounds(*candidate))){
                 ++collision_diagnostics_.contacts;
                 blocked = true;
                 
@@ -1272,21 +1372,6 @@ namespace kotte
         return blocked;
     }
 
-    bool Application::is_solid(EntityKind kind) noexcept{
-        switch(kind){
-        case EntityKind::player:
-        case EntityKind::crate:
-        case EntityKind::enemy:
-            return true;
-        case EntityKind::bomb:
-            // true for now, has special logic
-            return true;
-        case EntityKind::pickup:
-            return false;
-        }
-
-        return false;
-    }
 
     Vector2 Application::cardinal_vector(CardinalDirection direction) noexcept{
         switch(direction){
@@ -1338,53 +1423,35 @@ namespace kotte
         // });
     }
 
-    Vector2 Application::tile_centre(Vector2 world_position) noexcept{
-        const float tile_extent = static_cast<float>(tile_size_);
-        const int column = static_cast<int>(std::floor(world_position.x / tile_extent));
-        const int row = static_cast<int>(std::floor(world_position.y / tile_extent));
-        return tile_centre(column, row);
-    }
-
-    Vector2 Application::tile_centre(int column, int row) noexcept{
-        const float tile_extent = static_cast<float>(tile_size_);
+    Vector2Int Application::tile_coord(Vector2 world_position) const noexcept {
+        const int column = static_cast<int>(std::floor(world_position.x / tile_width_));
+        const int row = static_cast<int>(std::floor(world_position.y / tile_height_));
         return {
-            static_cast<float>(column) * tile_extent + tile_extent / 2.0f,
-            static_cast<float>(row) * tile_extent + tile_extent / 2.0f
+            column,
+            row
         };
     }
-
-    Color Application::entity_color(EntityKind kind) noexcept{
-        switch(kind){
-        case EntityKind::player: return player_color_;
-        case EntityKind::bomb: return bomb_color_;
-        case EntityKind::crate: return crate_color_;
-        case EntityKind::enemy: return enemy_color_;
-        case EntityKind::pickup: return pickup_color_;
-        }
-        return MAGENTA;
+    
+    Vector2 Application::tile_center(Vector2 world_position) noexcept{
+        const int column = static_cast<int>(std::floor(world_position.x / tile_width_));
+        const int row = static_cast<int>(std::floor(world_position.y / tile_height_));
+        return tile_center(column, row);
     }
 
-    float Application::entity_roundness(EntityKind kind) noexcept{
-        switch(kind) {
-            case EntityKind::player:
-            case EntityKind::bomb:
-            case EntityKind::enemy:
-                return 0.8f;
-            case EntityKind::crate:
-                return 0.15f;
-            case EntityKind::pickup:
-                return 0.10f;
-        }
-        return 0.f;
+    Vector2 Application::tile_center(int column, int row) noexcept{
+        return {
+            static_cast<float>(column) * tile_width_ + tile_width_ / 2.0f,
+            static_cast<float>(row) * tile_height_ + tile_height_ / 2.0f
+        };
     }
 
     void Application::request_exit() noexcept{
         exit_requested_ = true;
     }
 
-    // A placed entity's world_position is its bottom-centre anchor (see
+    // A placed entity's world_position is its bottom-center anchor (see
     // entity_world_bounds/entity_collision_bounds), not the tile's geometric
-    // centre. Spawning crates/enemies at tile_centre left their collision
+    // center. Spawning crates/enemies at tile_center left their collision
     // box covering only the top half of their own tile, leaving the bottom
     // half walkable and making their render depth read as half a tile too
     // far north relative to wall tiles (whose depth is their own bottom
