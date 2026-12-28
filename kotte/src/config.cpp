@@ -18,6 +18,7 @@ namespace kotte
         json.at("quit").get_to(bindings.quit);
         json.at("restart").get_to(bindings.restart);
         json.at("debug").get_to(bindings.debug);
+        json.at("reload_textures").get_to(bindings.reload_textures);
     }
 
     void to_json(nlohmann::json& json, const KeyBindings& bindings){
@@ -30,6 +31,7 @@ namespace kotte
             { "quit", bindings.quit },
             { "restart", bindings.restart },
             { "debug", bindings.debug },
+            { "reload_textures", bindings.reload_textures },
         };
     }
 
@@ -62,7 +64,8 @@ namespace kotte
                 .place_bomb = "SPACE",
                 .quit = "Q",
                 .restart = "R",
-                .debug = "F1"
+                .debug = "F1",
+                .reload_textures = "F3"
             }
         };
     }

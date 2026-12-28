@@ -15,6 +15,7 @@ namespace kotte
         std::string quit;
         std::string restart;
         std::string debug;
+        std::string reload_textures;
     };
 
     // The map's size is not configured here: it is the level's size, read

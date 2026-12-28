@@ -56,7 +56,8 @@ namespace kotte
         quit,
         place_bomb,
         restart,
-        debug
+        debug,
+        reload_textures
     };
 
     enum class Direction {

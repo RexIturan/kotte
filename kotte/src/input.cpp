@@ -30,6 +30,7 @@ namespace kotte
         bind(Action::quit, { KEY_ESCAPE, key_from_name(config.input.quit) });
         bind(Action::restart, { key_from_name(config.input.restart) });
         bind(Action::debug, { key_from_name(config.input.debug) });
+        bind(Action::reload_textures, { key_from_name(config.input.reload_textures) });
         bind(
             Direction::move,
             { key_from_name(config.input.move_up) },

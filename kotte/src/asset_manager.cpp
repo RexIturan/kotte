@@ -30,4 +30,11 @@ namespace kotte
 
         return textures_.emplace(id, loaded).first->second;
     }
+
+    void AssetManager::clear_textures() {
+        for(const auto& entry : textures_){
+            UnloadTexture(entry.second);
+        }
+        textures_.clear();
+    }
 }

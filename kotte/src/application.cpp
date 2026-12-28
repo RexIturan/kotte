@@ -9,6 +9,7 @@
 #include <utility>
 #include <kotte/constants.hpp>
 
+#include "kotte/ldtk.hpp"
 #include "kotte/ui.hpp"
 #include "kotte/model.hpp"
 
@@ -201,6 +202,10 @@ namespace kotte
         
         if (input_.pressed(Action::restart)){
             reset_game();
+        }
+        
+        if (input_.pressed(Action::reload_textures)){
+            reload_textures();
         }
         
         frame_actions_.place_bomb = input_.pressed(Action::place_bomb);
@@ -995,8 +1000,8 @@ namespace kotte
                 const Vector2 screen_position = camera_.world_to_screen({bounds.x, bounds.y});
                 bounds.x = screen_position.x;
                 bounds.y = screen_position.y;
-                const RenderLayer layer = visible_candidate->kind == EntityKind::bomb
-                    ? RenderLayer::world
+                const RenderLayer layer = visible_candidate->kind == EntityKind::pickup
+                    ? RenderLayer::pickup
                     : RenderLayer::world;
                 Texture2D texture{};
                 Rectangle source{};
@@ -1214,8 +1219,28 @@ namespace kotte
         }
         
         return "";
-    } 
-    
+    }
+
+    void Application::load_textures() noexcept {
+        player_sprite_  = CharacterSprite{assets_.texture(AssetId::player)};
+        enemy_sprite_   = CharacterSprite{assets_.texture(AssetId::enemy)};
+        floor_sprite_   = Sprite{assets_.texture(AssetId::floor)};
+        wall_sprite_    = Sprite{assets_.texture(AssetId::wall)};
+        crate_sprite_   = Sprite{assets_.texture(AssetId::crate)};
+        bomb_sprite_    = Sprite{assets_.texture(AssetId::bomb)};
+        pickup_sprite_  = Sprite{assets_.texture(AssetId::pickup)};
+        fire_sprite_    = Sprite{assets_.texture(AssetId::fire)};
+    }
+
+    void Application::clear_textures() noexcept {
+        assets_.clear_textures();
+    }
+
+    void Application::reload_textures() noexcept {
+        clear_textures();
+        load_textures();
+    }
+
     void Application::populate_entities(const Level& level){
         // Reserve for everything the level spawns so initial creation does not
         // repeatedly relocate slot storage. Handles remain valid regardless.

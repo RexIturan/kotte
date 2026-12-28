@@ -164,6 +164,11 @@ namespace kotte
         
         [[nodiscard]] static std::string get_game_state_name(Game_Sate state) noexcept;
         
+        [[nodiscard]] void load_textures() noexcept;
+        [[nodiscard]] void clear_textures() noexcept;
+        [[nodiscard]] void reload_textures() noexcept;
+        
+        
         Game_Sate state_ = Game_Sate::Start;
         bool show_debug_ = false;
         int starting_enemies_ = 0;

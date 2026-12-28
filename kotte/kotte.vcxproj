@@ -528,7 +528,6 @@
     <Content Include="include\external\styles\wisteria\style_wisteria.png" />
     <Content Include="include\external\styles\wisteria\style_wisteria.rgs" />
     <Content Include="include\external\styles\wisteria\style_wisteria.rgs.txt" />
-    <Content Include="include\kotte\util\tile_map_helper.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

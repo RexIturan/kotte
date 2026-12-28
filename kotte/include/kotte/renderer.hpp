@@ -15,8 +15,9 @@ namespace kotte
     enum class RenderLayer : std::uint8_t {
         floor,
         ground,
-        world,
+        pickup,
         effect,
+        world,
         debug,
     };
 

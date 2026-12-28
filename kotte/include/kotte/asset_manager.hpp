@@ -17,6 +17,7 @@ namespace kotte
     public:
         explicit AssetManager(AssetRegistry registry);
         ~AssetManager();
+        
 
         AssetManager(const AssetManager&) = delete;
         AssetManager& operator=(const AssetManager&) = delete;
@@ -24,6 +25,7 @@ namespace kotte
         // The returned reference stays valid for the manager's lifetime.
         // Throws std::runtime_error if the image cannot be loaded.
         [[nodiscard]] const Texture2D& texture(AssetId id);
+        void clear_textures();
 
     private:
         AssetRegistry registry_;
