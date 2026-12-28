@@ -3,31 +3,10 @@
 #include <raymath.h>
 
 namespace kotte {
+    
+    // todo move to model?
     Rectangle Entity::entity_world_bounds(const Entity& entity, const Sprite& sprite) noexcept {
-        // Vector2 size{};
-        // switch(entity.kind){
-        //     case EntityKind::player: size = {24.0f, 32.0f}; break;
-        //     case EntityKind::bomb: size = {22.0f, 22.0f}; break;
-        //     case EntityKind::crate: size = {36.0f, 48.0f}; break;
-        //     case EntityKind::enemy: size = {28.0f, 30.0f}; break;
-        //     case EntityKind::pickup: size = {20.0f, 20.0f}; break;
-        // }
-        //
-        // const Vector2 top_left = entity.world_position
-        //     - entity_offset(entity.kind)
-        //     - Vector2{size.x / 2.0f, size.y};
-        // return {top_left.x, top_left.y, size.x, size.y};
-        
-        Vector2 size{};
-        switch(entity.kind){
-            // Characters are one spritesheet frame and crates their whole image,
-            // both drawn at native size. The bomb remains a placeholder until its
-            // art is wired in.
-            case EntityKind::player: size = sprite.frame_size(); break;
-            case EntityKind::bomb: size = {22.0f, 22.0f}; break;
-            case EntityKind::crate: size = sprite.frame_size(); break;
-            case EntityKind::enemy: size = sprite.frame_size(); break;
-        }
+        Vector2 size = sprite.frame_size();
 
         const Vector2 top_left = entity.world_position - Vector2{size.x / 2.0f, size.y};
         return {top_left.x, top_left.y, size.x, size.y};
@@ -64,6 +43,7 @@ namespace kotte {
                 break;
             case EntityKind::bomb: size = {18.0f, 12.0f}; break;
             case EntityKind::crate: size = {32.0f, 32.0f}; break;
+            case EntityKind::pickup: size = {20.0f, 20.0f}; break;
         }
 
         const Vector2 top_left = entity.world_position - Vector2{size.x / 2.0f, size.y};

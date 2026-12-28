@@ -35,7 +35,7 @@ namespace kotte {
         static constexpr std::uint8_t player_init_bomb_reach_ = 1;
         static constexpr std::uint8_t player_init_max_bomb_reach_ = 10;
         static constexpr int player_bomb_count_ = 3;
-        static constexpr float pickup_spawn_change_ = 0.1f;
+        static constexpr float pickup_spawn_change_ = 1.0f;
         static constexpr float player_invulnerability_timer_ = 1.f;
         static constexpr int kills_to_win = 10;
         // end new data

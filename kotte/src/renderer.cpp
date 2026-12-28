@@ -35,7 +35,7 @@ namespace kotte
                     static_cast<float>(command.texture.height)}
                 : command.source;
                 
-                DrawTexturePro(command.texture, source, command.screen_bounds, {0.0f, 0.0f}, 0.0f, command.color);
+                DrawTexturePro(command.texture, source, command.screen_bounds, {0.0f, 0.0f}, 0.0f, WHITE);
                 continue;
             }
 
@@ -44,6 +44,7 @@ namespace kotte
                     DrawRectangleRounded(command.screen_bounds, command.roundness, 6, command.color);
                     break;
                 case RenderMode::wireframe:
+                    DrawRectangleRec(command.screen_bounds, ColorAlpha(command.color, 0.2f));
                     DrawRectangleLinesEx(command.screen_bounds, 1, command.color);
                     break;
             }

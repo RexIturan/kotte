@@ -184,6 +184,7 @@ namespace kotte
         Sprite crate_sprite_;
         Sprite bomb_sprite_;
         Sprite pickup_sprite_;
+        Sprite fire_sprite_;
         CharacterSprite player_sprite_;
         CharacterSprite enemy_sprite_;
         

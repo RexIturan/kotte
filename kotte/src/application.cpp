@@ -62,6 +62,7 @@ namespace kotte
         , enemy_sprite_{assets_.texture(AssetId::enemy)}
         , bomb_sprite_{assets_.texture(AssetId::bomb)}
         , pickup_sprite_{assets_.texture(AssetId::pickup)}
+        , fire_sprite_{assets_.texture(AssetId::fire)}
         , input_{config}
         , camera_{window_.size()}
         , random_{seed(config)}
@@ -447,6 +448,8 @@ namespace kotte
             ++collision_diagnostics_.movement_attempts;
 
             Entity& enemy = entity(enemy_handle);
+            
+            enemy.animation_time += delta_time;
             const Rectangle old_world_bounds = Entity::entity_world_bounds(enemy, enemy_sprite_);
             // Propose one cardinal movement for this enemy.
             const Vector2 direction = cardinal_vector(enemy.movement_heading);
@@ -516,10 +519,12 @@ namespace kotte
                 }
                 
                 if (CheckCollisionRecs(Entity::entity_collision_bounds(bomb), Entity::entity_collision_bounds(*entity))) {
+                    constexpr auto str = "placement blocked";
                     switch (entity->kind) {
                         case EntityKind::crate:
                         case EntityKind::bomb:
                             placement_blocked = true;
+                            std::printf(str);
                             break;
                         case EntityKind::player:
                         case EntityKind::enemy:
@@ -903,7 +908,7 @@ namespace kotte
                         texture, tile_screen_position, tile_width_, tile_height_);
                     
                     const auto layer = tile.type == TileType::floor
-                        ? RenderLayer::ground
+                        ? RenderLayer::floor
                         : RenderLayer::world;
                     
                     // Depth is the tile's own bottom edge in world space, the
@@ -943,7 +948,9 @@ namespace kotte
                         blast_color_,
                         RenderLayer::effect,
                         tile_world_center.y,
-                        0.3f
+                        0.3f,
+                        RenderMode::solid,
+                        fire_sprite_.texture()
                     });
                 }
             }
@@ -986,25 +993,25 @@ namespace kotte
                 bounds.x = screen_position.x;
                 bounds.y = screen_position.y;
                 const RenderLayer layer = visible_candidate->kind == EntityKind::bomb
-                    ? RenderLayer::ground
+                    ? RenderLayer::world
                     : RenderLayer::world;
                 Texture2D texture{};
                 Rectangle source{};
+                
+                texture = sprite->texture();
+                
                 switch(visible_candidate->kind){
-                    case EntityKind::crate:
-                        texture = crate_sprite_.texture();
-                        break;
                     case EntityKind::player:
-                        texture = player_sprite_.texture();
                         source = player_sprite_.frame(
                             visible_candidate->movement_heading, visible_candidate->animation_time);
                         break;
                     case EntityKind::enemy:
-                        texture = enemy_sprite_.texture();
                         source = enemy_sprite_.frame(
                             visible_candidate->movement_heading, visible_candidate->animation_time);
                         break;
                     case EntityKind::bomb:
+                    case EntityKind::crate:
+                    case EntityKind::pickup:
                         break;
                 }
                 
@@ -1138,7 +1145,7 @@ namespace kotte
 
                 for(const EntityHandle entity_handle : spatial_query.entity_handles){
                     const Entity* visible_candidate = entities_.try_get(entity_handle);
-                    if(visible_candidate == nullptr){
+                    if (visible_candidate == nullptr){
                         continue;
                     }
 
@@ -1218,7 +1225,23 @@ namespace kotte
         const Entity player_entity{
             .kind = EntityKind::player,
             .world_position = tile_center(level.player_spawn.column, level.player_spawn.row),
-            .movement_heading = CardinalDirection::down};
+            .movement_heading = CardinalDirection::down,
+            .health_state = HealthState{
+                .health = player_max_health_,
+                .max_health = player_max_health_,
+                .is_dead = false
+            },
+            .stats_state = StatsState{
+                .bomb_reach = player_init_bomb_reach_,
+                .max_bomb_reach = player_init_max_bomb_reach_,
+                .bomb_count = player_bomb_count_
+            },
+            .invulnerability_state = InvulnerabilityState{
+                .timer = 0.f,
+                .timer_total = player_invulnerability_timer_,
+                .active = false,
+            }
+        };
         player_handle_ = entities_.create(player_entity);
         spatial_grid_.insert(player_handle_, Entity::entity_world_bounds(player_entity, player_sprite_));
 

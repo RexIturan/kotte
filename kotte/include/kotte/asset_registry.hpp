@@ -18,6 +18,7 @@ namespace kotte
         enemy,
         bomb,
         pickup,
+        fire
     };
 
     [[nodiscard]] std::string_view to_string(AssetId id) noexcept;
