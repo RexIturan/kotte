@@ -4,8 +4,12 @@
 #include <print>
 
 #define RAYGUI_IMPLEMENTATION
+#include <raymath.h>
+
 #include "raygui.h"
-#include "external/styles/cherry/style_cherry.h"
+#include "external/styles/dark/style_dark.h"
+#include "kotte/util/raylib_extension.hpp"
+#include "kotte/util/vector_extension.hpp"
 
 namespace kotte {
     void load_style(const char* filePath) {
@@ -30,20 +34,61 @@ namespace kotte {
     
     void ui_init() {
         GuiLoadStyleDefault();
-        GuiLoadStyleCherry();
+        GuiLoadStyleDark();
         
         // const char* filePath = "kotte/include/external/styles/sunny/style_sunny.rgs"; 
         // load_style(filePath);
         // GuiLoadStyle(filePath);
     }
 
-    void ui_render_main_menu() {
-        GuiSetStyle(DEFAULT, TEXT_SIZE, 38);
+    void ui_render_main_menu(UiActions& ui_actions, UiState& ui_state, Rectangle screenRect) {
+        GuiSetStyle(DEFAULT, TEXT_SIZE, 42);
         
-        if (GuiButton({ 24, 24, 200, 80 }, "Play")) {
-            ///
-            std::println("play?");
-            // write input into ui action buffer?
+        auto size = Vector2{200, 80};
+        
+        float padding = 20;
+        float y_pos = 24;
+
+        float win_width = screenRect.width;
+        float win_height = screenRect.height;
+
+        switch (ui_state.mode) {
+            case MenuScene::MainMenu: {
+
+                GuiSetStyle(DEFAULT, TEXT_ALIGNMENT_VERTICAL, TEXT_ALIGN_MIDDLE);
+                // magic number
+                Vector2 text_size = {285, 100};
+                Vector2 textPos = {
+                    screenRect.x + (win_width - text_size.x) / 2,
+                    screenRect.y
+                };
+                DrawRectangleRec(rect(textPos, text_size), WHITE);
+                GuiLabel(rect(textPos, text_size), "Kotte Bomberman \nby Vincent Jung");
+                
+                GuiSetStyle(DEFAULT, TEXT_SIZE, 42);
+                if (GuiButton({ 24, y_pos, size.x, size.y }, "Play")) {
+                    ui_actions.start_game = true;
+                }
+                y_pos += size.y + padding;
+                if (GuiButton({ 24, y_pos, size.x, size.y }, "Controls")) {
+                    ui_actions.ui_go_to_control_screen = true;
+                }
+                y_pos += size.y + padding;
+                if (GuiButton({ 24, y_pos, size.x, size.y }, "Quit")) {
+                    ui_actions.quit_game = true;
+                }
+            }
+                break;
+            case MenuScene::ControlSettings:
+                
+                if (GuiButton({ 24, y_pos, size.x, size.y }, "TODO")) {
+                }
+                
+                if (GuiButton({ 24, win_height - size.y - padding, size.x, size.y }, "back")) {
+                    ui_actions.ui_go_to_main_menu = true;
+                }
+                
+                break;
         }
     }
 

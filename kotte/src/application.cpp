@@ -150,6 +150,7 @@ namespace kotte
     void Application::run_frame(float delta_time){
         // Full frame order:
         // 1. Reset frame-local state.
+        // handle_ui_actions
         // 2. Translate input into gameplay intent.
         // 3. Update ordinary gameplay and queue structural requests.
         // 4. Update timed gameplay independently of camera visibility.
@@ -161,6 +162,8 @@ namespace kotte
         // Keeping one call site per phase makes event lifetime and mutation
         // boundaries visible as the simulation grows.
         begin_frame();
+        
+        handle_ui_actions();
         
         // only run logic loop if playing
         if (state_ == Game_Sate::Playing) {
@@ -178,6 +181,10 @@ namespace kotte
         }
         
         update_presentation(delta_time);
+        
+        // reading ui output in render, uff idk how to not do this
+        ui_actions_ = {};
+        
         render();
     }
 
@@ -209,7 +216,7 @@ namespace kotte
             }
         }
     }
-    
+
     void Application::begin_frame() noexcept{
         // Every request must be consumed by the previous frame's mutation phase.
         assert(place_bomb_requests_.empty());
@@ -219,14 +226,37 @@ namespace kotte
         collision_diagnostics_ = {};
     }
 
+    void Application::handle_ui_actions() {
+        if (ui_actions_.start_game){
+            ui_actions_.start_game = false;
+            // state_ = Game_Sate::Playing;
+            reset_game();
+        }
+        
+        if (ui_actions_.quit_game) {
+            ui_actions_.quit_game = false;
+            request_exit();
+        }
+        
+        if (ui_actions_.ui_go_to_control_screen) {
+            ui_actions_.ui_go_to_control_screen = false;
+            ui_state_.mode = MenuScene::ControlSettings;
+        }
+        
+        if (ui_actions_.ui_go_to_main_menu) {
+            ui_actions_.ui_go_to_main_menu = false;
+            ui_state_.mode = MenuScene::MainMenu;
+        }
+    }
+    
     void Application::collect_frame_menu_actions() noexcept {
         if(IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_Q)){
             request_exit();
         }
         
-        if (IsKeyPressed(KEY_R)){
-            reset_game();
-        }
+        // if (IsKeyPressed(KEY_R)){
+        //     reset_game();
+        // }
     }
 
     void Application::collect_frame_actions() noexcept{
@@ -838,8 +868,8 @@ namespace kotte
         // calculate text positioning with right align
         Vector2 textSize = MeasureTextEx(font, text.c_str(), (float)fontSize, fontSize*.1f);
         Vector2 textPos = {
-            textContainerRect.x + Lerp(0.0f, textContainerRect.width  - textSize.x, ((float)2)*0.5f),
-            textContainerRect.y + Lerp(0.0f, textContainerRect.height - textSize.y, ((float)0)*0.5f)
+            textContainerRect.x + Lerp(0.0f, textContainerRect.width  - textSize.x, 2.0f * 0.5f),
+            textContainerRect.y + Lerp(0.0f, textContainerRect.height - textSize.y, 0.0f * 0.5f)
         };
         
         DrawTextEx(font, text.c_str(), textPos, (float)fontSize, fontSize * .1f, LIGHTGRAY);
@@ -873,29 +903,10 @@ namespace kotte
     }
 
     void Application::render_start_hud() const {
-        
-        const Font font = GetFontDefault();
-        constexpr auto fontSize = 40;
-        
         Rectangle screenRect = window_.rect();
         
         // draw dark background
-        DrawRectangleRec(screenRect, ColorFromNormalized({0, 0, 0, 100}));
-        
-        // draw text
-        std::string text;
-        
-        auto name = name_from_key(input_.get_action_key(Action::restart));
-        text = std::format("Kill all Enemies! Press {} to start!", name);
-        
-        Vector2 textSize = MeasureTextEx(font, text.c_str(), (float)fontSize, fontSize*.1f);
-        
-        Vector2 textPos = {
-            screenRect.x + Lerp(0.0f, screenRect.width  - textSize.x, ((float)1)*0.5f),
-            screenRect.y + Lerp(0.0f, screenRect.height - textSize.y, ((float)1)*0.5f)
-        };
-        
-        DrawTextEx(font, text.c_str(), textPos, (float)fontSize, fontSize * .1f, LIGHTGRAY);
+        DrawRectangleRec(screenRect, Color({50, 50, 50, 255}));
     }
 
     void Application::render_game_over() const {
@@ -920,8 +931,8 @@ namespace kotte
         Vector2 textSize = MeasureTextEx(font, text.c_str(), (float)fontSize, fontSize*.1f);
         
         Vector2 textPos = {
-            screenRect.x + Lerp(0.0f, screenRect.width  - textSize.x, ((float)1)*0.5f),
-            screenRect.y + Lerp(0.0f, screenRect.height - textSize.y, ((float)1)*0.5f)
+            screenRect.x + (screenRect.width - textSize.x) * 0.5f,
+            screenRect.y + (screenRect.height - textSize.y) * 0.5f
         };
         
         DrawTextEx(font, text.c_str(), textPos, (float)fontSize, fontSize * .1f, LIGHTGRAY);
@@ -1240,7 +1251,7 @@ namespace kotte
         
         if (state_ == Game_Sate::Start) {
             render_start_hud();
-            ui_render_main_menu();
+            ui_render_main_menu(ui_actions_, ui_state_, window_.rect());
         }
         
         if (state_ == Game_Sate::Won || state_ == Game_Sate::Lost) {

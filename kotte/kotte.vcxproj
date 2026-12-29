@@ -530,6 +530,7 @@
     <Content Include="include\external\styles\wisteria\style_wisteria.png" />
     <Content Include="include\external\styles\wisteria\style_wisteria.rgs" />
     <Content Include="include\external\styles\wisteria\style_wisteria.rgs.txt" />
+    <Content Include="include\kotte\util\raylib_extension.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

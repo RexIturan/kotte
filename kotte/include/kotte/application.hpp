@@ -19,6 +19,7 @@
 #include "asset_manager.hpp"
 #include "character_sprite.hpp"
 #include "level.hpp"
+#include "ui.hpp"
 #include "world.hpp"
 #include "util/vector_extension.hpp"
 
@@ -102,6 +103,7 @@ namespace kotte
         };
 
         void check_game_over();
+        void handle_ui_actions();
         void run_frame(float delta_time);
         void begin_frame() noexcept;
         void init_game();
@@ -207,6 +209,8 @@ namespace kotte
         SpatialGrid spatial_grid_;
         Renderer renderer_;
         FrameActions frame_actions_;
+        UiActions ui_actions_;
+        UiState ui_state_;
         CollisionDiagnostics collision_diagnostics_;
         Config config_;
         EntityHandle player_handle_;
