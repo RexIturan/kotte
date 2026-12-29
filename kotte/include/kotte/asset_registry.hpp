@@ -6,6 +6,8 @@
 #include <string_view>
 #include <unordered_map>
 
+#include "world.hpp"
+
 namespace kotte
 {
     // The images the game draws, named by what they show rather than by
@@ -40,6 +42,9 @@ namespace kotte
             const nlohmann::json& project,
             const std::filesystem::path& project_directory);
 
+        [[nodiscard]] static AssetRegistry from_world(
+            const World& world);
+        
         // Throws std::out_of_range if id has no registered path.
         [[nodiscard]] const std::filesystem::path& path(AssetId id) const;
 

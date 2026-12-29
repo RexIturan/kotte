@@ -51,11 +51,11 @@ namespace kotte
         int height,
         std::string_view title,
         const Config& config,
-        const Level& level,
-        const AssetRegistry& asset_registry,
+        const World& world,
         int target_fps)
-        : window_{width, height, title, target_fps} 
-        , assets_(asset_registry)
+        : window_{width, height, title, target_fps}
+        , world_{world}
+        , assets_(AssetRegistry::from_world(world))
         , floor_sprite_{assets_.texture(AssetId::floor)}
         , wall_sprite_{assets_.texture(AssetId::wall)}
         , crate_sprite_{assets_.texture(AssetId::crate)}
@@ -69,8 +69,7 @@ namespace kotte
         , random_{seed(config)}
         , room_width_{tile_map_width(config)}
         , room_height_{tile_map_height(config)}
-        , level_{level}
-        , map_{make_room(level)}
+        , level_{world_.get_current_level()}
         , spatial_grid_{{
             static_cast<float>(map_.width() * tile_width_),
             static_cast<float>(map_.height() * tile_height_)}, spatial_cell_size_}
@@ -82,19 +81,12 @@ namespace kotte
     }
 
     void Application::init_game() {
-        random_ = Random{seed(config_)};
-        map_ = make_room(level_);
-        spatial_grid_ = SpatialGrid{
-            {static_cast<float>(map_.width() * tile_width_), static_cast<float>(map_.height() * tile_height_)},
-            spatial_cell_size_
-        };
-        
-        // recreate game
-        populate_entities(level_);
-        initialize_enemies();
+        //todo maybe move this in one statement?
+        level_ = world_.get_current_level();
+        init_level();
     }
     
-    void Application::reset_game() {
+    void Application::reset_runtime_data() {
         // destroy spacial grid
         spatial_grid_.clear();
         
@@ -116,17 +108,44 @@ namespace kotte
         spawn_pickup_request_.clear();
         trigger_bomb_request_.clear();
         blast_effects_.clear();
+    }
+    
+    void Application::reset_game() {
+        reset_runtime_data();
+        
+        world_.reset();
         
         init_game();
         
         state_ = Game_Sate::Playing;
     }
+
+    // level inits
+    void Application::load_next_level() {
+        reset_runtime_data();
+        level_ = world_.get_next_level();
+        init_level();
+    }
+    
+    void Application::init_level() {
+        random_ = Random{seed(config_)};
+        map_ = make_room(level_);
+        spatial_grid_ = SpatialGrid{
+            {static_cast<float>(map_.width() * tile_width_), static_cast<float>(map_.height() * tile_height_)},
+            spatial_cell_size_
+        };
         
+        // recreate game
+        populate_entities(level_);
+        initialize_enemies();
+    }
+    
     void Application::run(){
         while(!window_.should_close() && !exit_requested_){
             run_frame(GetFrameTime());
         }
     }
+
 
     void Application::run_frame(float delta_time){
         // Full frame order:
@@ -152,18 +171,8 @@ namespace kotte
             apply_structural_mutations();
             
             // check game over
-            //todo move somewhere
-            // losing has priority
-            auto p_entity = player(); 
-            if (p_entity.health_state && p_entity.health_state.value().is_dead) {
-                state_ = Game_Sate::Lost;
-            }
-            else if (starting_enemies_ - enemy_handles_.size() >= kills_to_win) {
-                state_ = Game_Sate::Won;
-            }
-            else if (enemy_handles_.empty()) {
-                state_ = Game_Sate::Won;
-            }
+            check_game_over();
+            
         } else {
             collect_frame_menu_actions();    
         }
@@ -172,6 +181,35 @@ namespace kotte
         render();
     }
 
+    
+    void Application::check_game_over() {
+        // check game over
+        //todo move somewhere
+        // losing has priority
+        // todo state machine?
+        
+        auto p_entity = player(); 
+        if (p_entity.health_state && p_entity.health_state.value().is_dead) {
+            state_ = Game_Sate::Lost;
+            world_.reset();
+        }
+        else if (starting_enemies_ - enemy_handles_.size() >= kills_to_win) {
+            state_ = Game_Sate::Won;
+        }
+        else if (enemy_handles_.empty()) {
+            state_ = Game_Sate::Won;
+        }
+        
+        if (state_ == Game_Sate::Won) {
+            if (world_.current_level < world_.last_level_idx()) {
+                load_next_level();
+                state_ = Game_Sate::Playing;
+            } else {
+                // do nothing
+            }
+        }
+    }
+    
     void Application::begin_frame() noexcept{
         // Every request must be consumed by the previous frame's mutation phase.
         assert(place_bomb_requests_.empty());
@@ -206,6 +244,10 @@ namespace kotte
         
         if (input_.pressed(Action::reload_textures)){
             reload_textures();
+        }
+        
+        if (IsKeyPressed(KEY_DELETE)) {
+            load_next_level();
         }
         
         frame_actions_.place_bomb = input_.pressed(Action::place_bomb);

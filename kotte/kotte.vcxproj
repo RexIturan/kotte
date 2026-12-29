@@ -278,6 +278,7 @@
     <ClCompile Include="src\window.cpp" />
     <ClCompile Include="src\input.cpp" />
     <ClCompile Include="src\config.cpp" />
+    <ClCompile Include="src\world.cpp" />
 <!--    <ClCompile Include="src\level.cpp" />-->
 <!--    <ClCompile Include="src\ldtk.cpp" />-->
 <!--    <ClCompile Include="src\asset_registry.cpp" />-->
@@ -356,6 +357,7 @@
     <ClInclude Include="include\kotte\util\vector_extension.hpp" />
     <ClInclude Include="include\kotte\window.hpp" />
     <ClInclude Include="include\kotte\input.hpp" />
+    <ClInclude Include="include\kotte\world.hpp" />
 <!--    <ClInclude Include="include\kotte\level.hpp" />-->
 <!--    <ClInclude Include="include\kotte\ldtk.hpp" />-->
 <!--    <ClInclude Include="include\kotte\asset_registry.hpp" />-->

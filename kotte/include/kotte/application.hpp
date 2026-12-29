@@ -19,6 +19,7 @@
 #include "asset_manager.hpp"
 #include "character_sprite.hpp"
 #include "level.hpp"
+#include "world.hpp"
 #include "util/vector_extension.hpp"
 
 namespace kotte
@@ -51,8 +52,7 @@ namespace kotte
             int window_height,
             std::string_view title,
             const Config& config,
-            const Level& level,
-            const AssetRegistry& asset_registry,
+            const World& world,
             int target_fps = 0);
 
         Application(const Application&) = delete;
@@ -101,10 +101,14 @@ namespace kotte
             float remaining_seconds = 0.0f;
         };
 
+        void check_game_over();
         void run_frame(float delta_time);
         void begin_frame() noexcept;
         void init_game();
+        void reset_runtime_data();
         void reset_game();
+        void load_next_level();
+        void init_level();
         void collect_frame_menu_actions() noexcept;
         void collect_frame_actions() noexcept;
         void check_bomb_clearance() noexcept;
@@ -198,6 +202,7 @@ namespace kotte
         Random random_;
         TileMap map_;
         EntityStore entities_;
+        World world_;
         Level level_;
         SpatialGrid spatial_grid_;
         Renderer renderer_;

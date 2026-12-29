@@ -18,6 +18,8 @@ namespace kotte
 
         tiles_.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
     }
+    
+    TileMap::TileMap(): TileMap(1, 1) {}
 
     int TileMap::width() const noexcept{
         return width_;

@@ -8,20 +8,23 @@
 
 #include "kotte/ldtk.hpp"
 #include "kotte/level.hpp"
+#include "kotte/world.hpp"
 
 int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
     try {
         const kotte::Config config = kotte::load_config("config/config.json", "config/config_schema.json");
 
-        // The LDtk project is the single source for both the level layout
-        // and the images it is drawn with.
-        const std::filesystem::path ldtk_path{"assets/level/kotte.ldtk"};
-        const nlohmann::json ldtk_project = kotte::ldtk::load_project(ldtk_path);
-        const kotte::Level level = kotte::Level::from_ldtk(ldtk_project);
-        const kotte::AssetRegistry asset_registry = kotte::AssetRegistry::from_ldtk(
-            ldtk_project, ldtk_path.parent_path());
+        kotte::World world{
+            .level_paths = {
+                "assets/level/level_01.ldtk",
+                "assets/level/level_02.ldtk",
+                "assets/level/level_03.ldtk"
+            },
+            .levels = {}
+        };
+        world.load_all_level();
         
-        kotte::Application app{1280, 720, "Kotte | Vincent Jung", config, level, asset_registry};
+        kotte::Application app{1280, 720, "Kotte | Vincent Jung", config, world};
         app.run();
     }
     catch (const std::exception& error) {

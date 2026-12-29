@@ -7,7 +7,7 @@
 namespace kotte
 {
     AssetManager::AssetManager(AssetRegistry registry)
-        : registry_{std::move(registry)}{
+        : registry_{registry}{
     }
 
     AssetManager::~AssetManager(){

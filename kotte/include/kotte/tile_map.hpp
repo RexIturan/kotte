@@ -33,6 +33,7 @@ namespace kotte
 
     class TileMap final {
     public:
+        TileMap();
         TileMap(int width, int height);
 
         [[nodiscard]] int width() const noexcept;

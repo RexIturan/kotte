@@ -83,6 +83,13 @@ namespace kotte
         paths_.insert_or_assign(id, path.lexically_normal());
     }
 
+    AssetRegistry AssetRegistry::from_world(const World& world) {
+        auto ldtk_path = world.level_paths[world.current_level];
+        const nlohmann::json ldtk_project = ldtk::load_project(ldtk_path);
+        
+        return from_ldtk(ldtk_project, ldtk_path.parent_path());
+    }
+
     const std::filesystem::path& AssetRegistry::path(AssetId id) const{
         return paths_.at(id);
     }
