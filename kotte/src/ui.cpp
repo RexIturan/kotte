@@ -2,12 +2,13 @@
 
 #include <ostream>
 #include <print>
-
-#define RAYGUI_IMPLEMENTATION
 #include <raymath.h>
 
+#define RAYGUI_IMPLEMENTATION
 #include "raygui.h"
+
 #include "external/styles/dark/style_dark.h"
+#include "kotte/input.hpp"
 #include "kotte/util/raylib_extension.hpp"
 #include "kotte/util/vector_extension.hpp"
 
@@ -41,7 +42,64 @@ namespace kotte {
         // GuiLoadStyle(filePath);
     }
 
-    void ui_render_main_menu(UiActions& ui_actions, UiState& ui_state, Rectangle screenRect) {
+    void ui_controls_screen(UiActions& ui_actions, UiState& ui_state, Rectangle screenRect, Input& input) {
+        auto size = Vector2{200, 80};
+        
+        float win_width = screenRect.width;
+        float win_height = screenRect.height;
+        
+        const std::vector<Action> action_order = {
+            Action::move_up,
+            Action::move_left,
+            Action::move_down,
+            Action::move_right,
+            Action::place_bomb,
+            Action::restart,
+            Action::reload_textures,
+            Action::debug,
+            Action::quit,
+        }; 
+        
+        GuiSetStyle(DEFAULT, TEXT_SIZE, 32);
+        float padding = 5;
+        float y_pos = 24;
+        size = Vector2{300, 40};
+        for (auto action : action_order) {
+            auto actionName = get_action_name(action);
+            auto inputName = get_key_name(input.get_action_key(action));
+            
+            bool is_selected = action == ui_state.selected_action; 
+            if (is_selected) {
+                inputName = "Press any key";
+            }
+            
+            GuiLabel(rect({ padding, y_pos}, size), actionName.c_str());
+            if (GuiToggle(rect({ 24 + size.x, y_pos}, size), std::format("{}", inputName).c_str(), &is_selected)) {
+                ui_state.selected_action = action;
+            }
+            
+            y_pos += size.y + padding;
+        }
+                
+        GuiSetStyle(DEFAULT, TEXT_SIZE, 42);
+        size = Vector2{200, 80}; 
+        if (GuiButton({ padding, win_height - size.y - padding, size.x, size.y }, "back")) {
+            ui_actions.ui_go_to_main_menu = true;
+        }
+        
+        GuiSetStyle(DEFAULT, TEXT_SIZE, 32);
+        size = Vector2{300, 40};
+        if (GuiButton({ win_width - size.x - padding, win_height - size.y - padding, size.x, size.y }, "reset defaults")) {
+            ui_actions.reset_ui_controls = true;
+        }
+    }
+    
+    void ui_render_main_menu(
+        UiActions& ui_actions,
+        UiState& ui_state,
+        Rectangle screenRect,
+        Input& input
+    ) {
         GuiSetStyle(DEFAULT, TEXT_SIZE, 42);
         
         auto size = Vector2{200, 80};
@@ -50,7 +108,7 @@ namespace kotte {
         float y_pos = 24;
 
         float win_width = screenRect.width;
-        float win_height = screenRect.height;
+        // float win_height = screenRect.height;
 
         switch (ui_state.mode) {
             case MenuScene::MainMenu: {
@@ -62,7 +120,7 @@ namespace kotte {
                     screenRect.x + (win_width - text_size.x) / 2,
                     screenRect.y
                 };
-                DrawRectangleRec(rect(textPos, text_size), WHITE);
+                // DrawRectangleRec(rect(textPos, text_size), WHITE);
                 GuiLabel(rect(textPos, text_size), "Kotte Bomberman \nby Vincent Jung");
                 
                 GuiSetStyle(DEFAULT, TEXT_SIZE, 42);
@@ -80,14 +138,7 @@ namespace kotte {
             }
                 break;
             case MenuScene::ControlSettings:
-                
-                if (GuiButton({ 24, y_pos, size.x, size.y }, "TODO")) {
-                }
-                
-                if (GuiButton({ 24, win_height - size.y - padding, size.x, size.y }, "back")) {
-                    ui_actions.ui_go_to_main_menu = true;
-                }
-                
+                ui_controls_screen(ui_actions, ui_state, screenRect, input);        
                 break;
         }
     }

@@ -6,9 +6,11 @@
 #include <unordered_map>
 #include <utility>
 
+#include "kotte/util/vector_extension.hpp"
+
 namespace kotte
 {
-    int key_from_name(const std::string& name){
+    int get_name_from_key(const std::string& name){
         const auto it = KEYS.find(name);
         if(it == KEYS.end()){
             throw std::runtime_error{"Unknown key binding: \"" + name + "\""};
@@ -16,7 +18,7 @@ namespace kotte
         return it->second;
     }
 
-    std::string name_from_key(int key) {
+    std::string get_key_name(int key) {
         const auto it = KEYS_NAME_MAP.find(key);
         if(it == KEYS_NAME_MAP.end()){
             throw std::runtime_error{std::format("Unknown name binding: %u", key)};
@@ -24,38 +26,69 @@ namespace kotte
         return it->second;
     }
 
+    std::string get_action_name(Action action) {
+        const auto it = actionNames.find(action);
+        if(it == actionNames.end()){
+            throw std::runtime_error{std::format("Unknown action binding: %u", static_cast<int>(action))};
+        }
+        return it->second;
+    }
+    
     Input::Input(const Config& config){
         
-        bind(Action::place_bomb, {key_from_name(config.input.place_bomb)});
-        bind(Action::quit, { KEY_ESCAPE, key_from_name(config.input.quit) });
-        bind(Action::restart, { key_from_name(config.input.restart) });
-        bind(Action::debug, { key_from_name(config.input.debug) });
-        bind(Action::reload_textures, { key_from_name(config.input.reload_textures) });
+        bind(Action::place_bomb, {get_name_from_key(config.input.place_bomb)});
+        bind(Action::quit, { get_name_from_key(config.input.quit) });
+        bind(Action::restart, { get_name_from_key(config.input.restart) });
+        bind(Action::debug, { get_name_from_key(config.input.debug) });
+        bind(Action::reload_textures, { get_name_from_key(config.input.reload_textures) });
+        bind(Action::move_up, { get_name_from_key(config.input.move_up) });
+        bind(Action::move_down, { get_name_from_key(config.input.move_down) });
+        bind(Action::move_left, { get_name_from_key(config.input.move_left) });
+        bind(Action::move_right, { get_name_from_key(config.input.move_right) });
         bind(
             Direction::move,
-            { key_from_name(config.input.move_up) },
-            { key_from_name(config.input.move_down) },
-            { key_from_name(config.input.move_left) },
-            { key_from_name(config.input.move_right) }
+            Action::move_up,
+            Action::move_down,
+            Action::move_left,
+            Action::move_right
         );
     }
 
+    void Input::update_config_input_bindings(Config& config) const {
+        config.input = KeyBindings{
+            .move_up = get_key_name(get_action_key(Action::move_up)),
+            .move_left = get_key_name(get_action_key(Action::move_left)),
+            .move_down = get_key_name(get_action_key(Action::move_down)),
+            .move_right = get_key_name(get_action_key(Action::move_right)),
+            .place_bomb = get_key_name(get_action_key(Action::place_bomb)),
+            .quit = get_key_name(get_action_key(Action::quit)),
+            .restart = get_key_name(get_action_key(Action::restart)),
+            .debug = get_key_name(get_action_key(Action::debug)),
+            .reload_textures = get_key_name(get_action_key(Action::reload_textures))
+        };
+    }
+    
     void Input::bind(Action action, std::vector<int> keys){
         actions_[action] = std::move(keys);
     }
 
     void Input::bind(
         Direction direction,
-        std::vector<int> up,
-        std::vector<int> down,
-        std::vector<int> left,
-        std::vector<int> right){
+        Action up,
+        Action down,
+        Action left,
+        Action right){
         directions_[direction] = {
-            std::move(up),
-            std::move(down),
-            std::move(left),
-            std::move(right)
+            up,
+            down,
+            left,
+            right
         };
+    }
+
+    void Input::rebind(Action action, const std::vector<int>& keys) {
+        actions_.erase(action);
+        bind(action, keys);
     }
 
     bool Input::down(Action action) const noexcept{
@@ -75,9 +108,9 @@ namespace kotte
         }
 
         const DirectionBinding& binding = it->second;
-        Vector2 value{
-            float(any_down(binding.right)) - float(any_down(binding.left)),
-            float(any_down(binding.down)) - float(any_down(binding.up))
+        Vector2Int value{
+            down(binding.right) - down(binding.left),
+            down(binding.down) - down(binding.up)
         };
         if(Vector2LengthSqr(value) > 0.0f){
             value = Vector2Normalize(value);

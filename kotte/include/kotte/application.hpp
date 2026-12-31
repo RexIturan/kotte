@@ -52,6 +52,7 @@ namespace kotte
             int window_width,
             int window_height,
             std::string_view title,
+            const ConfigManager& config_manager,
             const Config& config,
             const World& world,
             int target_fps = 0);
@@ -108,6 +109,7 @@ namespace kotte
         void begin_frame() noexcept;
         void init_game();
         void reset_runtime_data();
+        void start_game();
         void reset_game();
         void load_next_level();
         void init_level();
@@ -212,6 +214,7 @@ namespace kotte
         UiActions ui_actions_;
         UiState ui_state_;
         CollisionDiagnostics collision_diagnostics_;
+        ConfigManager config_manager_;
         Config config_;
         EntityHandle player_handle_;
         

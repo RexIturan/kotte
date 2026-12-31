@@ -7,8 +7,9 @@
 #include <raymath.h>
 #include <string>
 #include <utility>
-#include <kotte/constants.hpp>
+#include <print>
 
+#include <kotte/constants.hpp>
 #include "kotte/ldtk.hpp"
 #include "kotte/ui.hpp"
 #include "kotte/model.hpp"
@@ -50,6 +51,7 @@ namespace kotte
         int width,
         int height,
         std::string_view title,
+        const ConfigManager& config_manager,
         const Config& config,
         const World& world,
         int target_fps)
@@ -73,6 +75,7 @@ namespace kotte
         , spatial_grid_{{
             static_cast<float>(map_.width() * tile_width_),
             static_cast<float>(map_.height() * tile_height_)}, spatial_cell_size_}
+        , config_manager_{config_manager}
         , config_{config}{
         
         ui_init();
@@ -110,6 +113,10 @@ namespace kotte
         blast_effects_.clear();
     }
     
+    void Application::start_game() {
+        reset_game();
+    }
+    
     void Application::reset_game() {
         reset_runtime_data();
         
@@ -145,8 +152,7 @@ namespace kotte
             run_frame(GetFrameTime());
         }
     }
-
-
+    
     void Application::run_frame(float delta_time){
         // Full frame order:
         // 1. Reset frame-local state.
@@ -198,6 +204,8 @@ namespace kotte
         auto p_entity = player(); 
         if (p_entity.health_state && p_entity.health_state.value().is_dead) {
             state_ = Game_Sate::Lost;
+            // lost screen -> goes to main menu or first level? or restart level
+            // todo make it a function -> lost game -> or reset game
             world_.reset();
         }
         else if (starting_enemies_ - enemy_handles_.size() >= kills_to_win) {
@@ -230,7 +238,7 @@ namespace kotte
         if (ui_actions_.start_game){
             ui_actions_.start_game = false;
             // state_ = Game_Sate::Playing;
-            reset_game();
+            start_game();
         }
         
         if (ui_actions_.quit_game) {
@@ -247,16 +255,39 @@ namespace kotte
             ui_actions_.ui_go_to_main_menu = false;
             ui_state_.mode = MenuScene::MainMenu;
         }
+        
+        if (ui_actions_.reset_ui_controls) {
+            config_ = config_manager_.reset_config();
+            input_ = Input{config_};
+        }
+        
+        if (ui_state_.selected_action != Action::none) {
+            for (const int key : valid_keys) {
+                if (IsKeyPressed(key)) {
+                    auto current_action = ui_state_.selected_action;
+                    const auto current_action_name = get_action_name(current_action);
+                    const auto action_old_action = get_key_name(input_.get_action_key(current_action));
+                    const auto action_new_action = get_key_name(key);
+                    std::println("action {} old {} new {}", current_action_name, action_old_action, action_new_action);
+                    
+                    // change mapping in input
+                    input_.rebind(current_action, { key });
+                    
+                    // save input mappings in config?
+                    input_.update_config_input_bindings(config_);
+                    config_manager_.save_config(config_);
+                    
+                    // reset state
+                    ui_state_.selected_action = Action::none;
+                }    
+            } 
+        }
     }
     
     void Application::collect_frame_menu_actions() noexcept {
-        if(IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_Q)){
+        if(input_.pressed(Action::quit)){
             request_exit();
         }
-        
-        // if (IsKeyPressed(KEY_R)){
-        //     reset_game();
-        // }
     }
 
     void Application::collect_frame_actions() noexcept{
@@ -921,7 +952,7 @@ namespace kotte
         // draw text
         std::string text;
         
-        auto name = name_from_key(input_.get_action_key(Action::restart));
+        auto name = get_key_name(input_.get_action_key(Action::restart));
         if (state_ == Game_Sate::Won) {
             text = std::format("Game Won! Press {} to restart!", name);
         } else {
@@ -1251,7 +1282,7 @@ namespace kotte
         
         if (state_ == Game_Sate::Start) {
             render_start_hud();
-            ui_render_main_menu(ui_actions_, ui_state_, window_.rect());
+            ui_render_main_menu(ui_actions_, ui_state_, window_.rect(), input_);
         }
         
         if (state_ == Game_Sate::Won || state_ == Game_Sate::Lost) {

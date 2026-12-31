@@ -22,7 +22,10 @@ namespace kotte
         }
 
         InitWindow(width, height, null_terminated_title.c_str());
-
+        
+        // remove esc from closing the window
+        SetExitKey(KEY_NULL);
+        
         if(!IsWindowReady()){
             throw std::runtime_error{"Unable to create Raylib window."};
         }

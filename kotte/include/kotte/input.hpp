@@ -40,30 +40,60 @@ namespace kotte
         }
         return reverse;
     }
+    
+    static std::vector<int> create_valid_key_vector(
+        const std::unordered_map<std::string, int>& map
+    ) {
+        std::vector<int> valid;
+        for (const auto& code : map | std::views::values) {
+            valid.push_back(code);
+        }
+        return valid;
+    }
 
     // Initialize the reverse map statically
     static const std::unordered_map<int, std::string> KEYS_NAME_MAP = 
         create_reverse_keys(KEYS);
     
+    static const std::vector<int> valid_keys = create_valid_key_vector(KEYS);
+    
     // Maps a key name such as "W" or "SPACE" (one of the values accepted by
     // config_schema.json's key_name definition) to the matching raylib
     // KEY_* constant. Throws std::runtime_error for an unrecognized name.
-    [[nodiscard]] int key_from_name(const std::string& name);
+    [[nodiscard]] int get_name_from_key(const std::string& name);
 
-    [[nodiscard]] std::string name_from_key(int key);
+    [[nodiscard]] std::string get_key_name(int key);
+    [[nodiscard]] std::string get_action_name(Action action);
     
     enum class Action {
+        none,
         quit,
         place_bomb,
         restart,
         debug,
-        reload_textures
+        reload_textures,
+        move_up,
+        move_down,
+        move_left,
+        move_right,
     };
 
     enum class Direction {
         move
     };
 
+    static const std::unordered_map<Action, std::string> actionNames = {
+        {Action::quit, "quit"},
+        {Action::place_bomb, "place bomb"},
+        {Action::restart, "restart"},
+        {Action::debug, "debug"},
+        {Action::reload_textures, "reload textures"},
+        {Action::move_up, "move up"},
+        {Action::move_down, "move down"},
+        {Action::move_left, "move left"},
+        {Action::move_right, "move right"},
+    };
+    
     class Input final{
     public:
         explicit Input(const Config& config);
@@ -71,22 +101,26 @@ namespace kotte
         void bind(Action action, std::vector<int> keys);
         void bind(
             Direction direction,
-            std::vector<int> up,
-            std::vector<int> down,
-            std::vector<int> left,
-            std::vector<int> right);
-
+            Action up,
+            Action down,
+            Action left,
+            Action right
+        );
+        void rebind(Action action, const std::vector<int>& keys);
+        
         [[nodiscard]] bool down(Action action) const noexcept;
         [[nodiscard]] bool pressed(Action action) const noexcept;
         [[nodiscard]] Vector2 get(Direction direction) const noexcept;
 
         int get_action_key(Action action) const;
+        void update_config_input_bindings(Config& config) const;
+
     private:
         struct DirectionBinding final {
-            std::vector<int> up;
-            std::vector<int> down;
-            std::vector<int> left;
-            std::vector<int> right;
+            Action up;
+            Action down;
+            Action left;
+            Action right;
         };
 
         [[nodiscard]] static bool any_down(const std::vector<int>& keys) noexcept;

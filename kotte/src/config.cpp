@@ -77,7 +77,34 @@ namespace kotte
         }
     }
 
-    Config load_config(const std::string& config_path, const std::string& schema_path){
+    ///// Config functions
+    // Config Config::reset_config() const {
+    //     //todo maybe make this config change itself
+    //     
+    //     Config config = default_config();
+    //     config.file_path = file_path;
+    //     write_config(file_path, config);
+    //     return config;
+    // }
+
+    ConfigManager::ConfigManager(std::string config_path, std::string schema_path):
+        config_path_(config_path), schema_path_(schema_path) {}
+
+    Config ConfigManager::load_config() const {
+        return load_config(config_path_, schema_path_);
+    }
+
+    Config ConfigManager::reset_config() const {
+        Config config = default_config();
+        write_config(config_path_, config);
+        return config;
+    }
+
+    void ConfigManager::save_config(const Config& config) const {
+        write_config(config_path_, config);
+    }
+
+    Config ConfigManager::load_config(const std::string& config_path, const std::string& schema_path) {
         std::ifstream schema_file{schema_path};
         if(!schema_file.is_open()){
             throw std::runtime_error{"Could not open " + schema_path};
@@ -102,19 +129,20 @@ namespace kotte
         try{
             nlohmann::json config_json = nlohmann::json::parse(raw_content);
             validator.validate(config_json);
-            return config_json.get<Config>();
+            auto config = config_json.get<Config>();
+            return config;
         } catch(const std::exception& error){
             TraceLog(
                 LOG_WARNING,
                 "%s is invalid (%s); restoring defaults",
                 config_path.c_str(), error.what());
 
-            const Config config = default_config();
+            Config config = default_config();
             write_config(config_path, config);
             return config;
         }
     }
-    
+
     //helper functions
     uint64_t seed(const Config& config) {
         return static_cast<uint64_t>(config.seed);
